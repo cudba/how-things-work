@@ -113,7 +113,52 @@ const CONTINENTS = [
   [[-166, 66], [-125, 70], [-95, 72], [-80, 65], [-60, 55], [-66, 45], [-80, 32], [-81, 25], [-95, 29], [-97, 19], [-85, 12], [-80, 8], [-95, 15], [-108, 24], [-118, 34], [-124, 46], [-135, 58], [-155, 58]],
   [[-78, 8], [-60, 9], [-35, -7], [-40, -22], [-57, -37], [-68, -54], [-74, -45], [-70, -18], [-81, -5]],
   [[114, -22], [130, -12], [142, -11], [153, -27], [146, -39], [130, -32], [115, -34]],
+  // Islands: Britain, Japan, Sumatra and Java, Borneo, New Guinea, Philippines, New Zealand, Madagascar
+  [[-6, 50], [2, 51], [0, 54], [-3, 59], [-7, 57], [-4, 54]],
+  [[129, 31], [136, 33], [142, 35], [146, 44], [141, 45], [138, 37], [131, 35]],
+  [[94, 6], [100, 3], [107, -5], [116, -7], [115, -10], [104, -8], [98, 0]],
+  [[108, 2], [113, 4], [118, 8], [119, 1], [116, -5], [110, -4]],
+  [[130, 0], [137, -1], [146, -5], [151, -11], [143, -10], [137, -8], [132, -4]],
+  [[119, 19], [123, 18], [125, 12], [127, 6], [122, 6], [119, 13]],
+  [[166, -47], [172, -40], [172, -34], [179, -37], [175, -42], [170, -47]],
+  [[43, -25], [43, -16], [50, -11], [51, -16], [47, -26]],
 ];
+
+// Only drawn when the earth is big enough. Rough outlines again: [color, outline]
+const LAND_DETAILS = [
+  // Deserts
+  ['#e6cd84', [[-14, 18], [-8, 28], [10, 33], [30, 30], [35, 20], [20, 15], [0, 16]]],
+  ['#e6cd84', [[37, 29], [47, 29], [56, 21], [50, 15], [43, 17]]],
+  ['#e0bd76', [[119, -21], [131, -18], [141, -22], [139, -30], [124, -30]]],
+  ['#dccb8c', [[60, 44], [75, 46], [95, 45], [108, 43], [100, 38], [80, 37], [62, 38]]],
+  // Rainforests
+  ['#2f9a48', [[-76, 3], [-62, 6], [-51, 1], [-50, -8], [-62, -13], [-74, -8]]],
+  ['#2f9a48', [[10, 4], [28, 4], [29, -5], [17, -6]]],
+  // Forests of the north
+  ['#43a854', [[30, 64], [60, 66], [100, 68], [135, 66], [130, 56], [90, 56], [50, 56]]],
+  ['#43a854', [[-128, 60], [-105, 62], [-82, 54], [-70, 52], [-90, 49], [-120, 51]]],
+  // High mountains: Himalaya, Alps, Rocky Mountains, Andes
+  ['#f4f7fb', [[73, 36], [82, 34], [95, 30], [94, 27.5], [82, 29.5], [74, 33]]],
+  ['#f4f7fb', [[6, 45], [9, 47], [15, 47.5], [13, 46]]],
+  ['#d9d5c8', [[-122, 54], [-112, 47], [-106, 38], [-109, 37], [-116, 46], [-125, 54]]],
+  ['#d9d5c8', [[-78, 0], [-74, -12], [-67, -22], [-69, -38], [-72, -38], [-71, -20], [-80, -5]]],
+  // Greenland
+  ['#f8fbff', [[-55, 60], [-42, 60], [-22, 71], [-20, 81], [-45, 83], [-68, 78], [-54, 70]]],
+];
+
+// [longitude, latitude, size]. From size 2 on with a skyline
+const CITIES = [
+  [8.5, 47.4, 1], [2.3, 48.9, 2], [-0.1, 51.5, 2], [13.4, 52.5, 1], [12.5, 41.9, 1], [-3.7, 40.4, 1], [18.1, 59.3, 1], [21, 52.2, 1], [37.6, 55.8, 2], [29, 41, 2], [23.7, 38, 1], [30.5, 50.5, 1],
+  [31.2, 30, 2], [3.4, 6.5, 2], [36.8, -1.3, 1], [28, -26.2, 2], [18.4, -33.9, 1], [-7.6, 33.6, 1], [15.3, -4.3, 1], [-17, 14.7, 1], [38.7, 9, 1],
+  [55.3, 25.2, 1], [46.7, 24.7, 1], [51.4, 35.7, 1], [67, 24.9, 1], [72.9, 19.1, 2], [77.2, 28.6, 2], [88.4, 22.6, 1], [77.6, 13, 1], [100.5, 13.8, 2], [103.8, 1.4, 1], [106.8, -6.2, 2],
+  [114.2, 22.3, 1], [121.5, 31.2, 2], [116.4, 39.9, 2], [104, 30.6, 1], [127, 37.5, 2], [139.7, 35.7, 2], [121, 14.6, 1], [82.9, 55, 1], [131.9, 43.1, 1],
+  [151.2, -33.9, 2], [145, -37.8, 1], [115.9, -32, 1], [174.8, -36.8, 1],
+  [-74, 40.7, 2], [-79.4, 43.7, 1], [-87.6, 41.9, 2], [-95.4, 29.8, 1], [-80.2, 25.8, 1], [-104.9, 39.7, 1], [-118.2, 34.1, 2], [-122.4, 37.8, 1], [-123.1, 49.3, 1], [-99.1, 19.4, 2],
+  [-74.1, 4.7, 1], [-77, -12, 1], [-46.6, -23.6, 2], [-43.2, -22.9, 1], [-58.4, -34.6, 2], [-70.7, -33.4, 1], [-60, -3.1, 1], [-38.5, -3.7, 1],
+];
+
+// [longitude, latitude, size]
+const CLOUDS = [[-30, 42, 1.1], [15, -18, 0.9], [65, -8, 1], [95, 52, 1.1], [150, 12, 1], [-150, 30, 1.2], [-105, -12, 1], [-60, -48, 1.2], [120, -48, 1.1], [-10, 63, 0.8], [-70, 22, 0.8], [40, 40, 0.7]];
 
 // Index = quarter of the orbit, counter-clockwise starting on the right
 const SEASON_ICONS = ['⛄', '🌸', '🌻', '🍂'];
@@ -511,6 +556,7 @@ function drawNightSide(ctx, radius, lightAngle, lightDepth, color) {
 
 function drawGlobe(ctx, body, x, y, radius, spin, light) {
   const tilt = body.tilt ?? 0;
+  const detailed = Boolean(body.continents) && radius > 50;
   const drawRingHalf = (startAngle) => {
     ctx.save();
     ctx.rotate(tilt);
@@ -550,26 +596,54 @@ function drawGlobe(ctx, body, x, y, radius, spin, light) {
     ctx.fill();
   }
   if (body.continents) {
-    ctx.fillStyle = '#5cc25a';
-    for (const outline of CONTINENTS) {
+    const drawOutline = (outline, color) => {
       let anyVisible = false;
-      ctx.beginPath();
-      for (const [longitude, latitude] of outline) {
+      const points = outline.map(([longitude, latitude]) => {
         const turn = longitude * DEGREE + spin;
-        let pointX = Math.sin(turn) * Math.cos(latitude * DEGREE);
-        let pointY = -Math.sin(latitude * DEGREE);
+        const pointX = Math.sin(turn) * Math.cos(latitude * DEGREE) * radius;
+        const pointY = -Math.sin(latitude * DEGREE) * radius;
         if (Math.cos(turn) > 0) {
           anyVisible = true;
-        } else {
-          // Points on the far side are pushed to the rim, so the outline ends there
-          const distance = Math.hypot(pointX, pointY) || 1;
-          pointX /= distance;
-          pointY /= distance;
+          return { x: pointX, y: pointY, onRim: false };
         }
-        ctx.lineTo(pointX * radius, pointY * radius);
+        // Points on the far side are pushed to the rim, so the outline ends there
+        const stretch = radius / (Math.hypot(pointX, pointY) || 1);
+        return { x: pointX * stretch, y: pointY * stretch, onRim: true };
+      });
+      ctx.beginPath();
+      if (!anyVisible) return;
+      points.forEach((point, index) => {
+        const next = points[(index + 1) % points.length];
+        const [middleX, middleY] = [(point.x + next.x) / 2, (point.y + next.y) / 2];
+        // Large earth: rounded coasts, running from middle to middle of the edges with the corners as handles
+        if (!detailed || point.onRim) ctx.lineTo(point.x, point.y);
+        else if (index === 0) {
+          const last = points[points.length - 1];
+          ctx.moveTo((point.x + last.x) / 2, (point.y + last.y) / 2);
+          ctx.quadraticCurveTo(point.x, point.y, middleX, middleY);
+          return;
+        } else {
+          ctx.quadraticCurveTo(point.x, point.y, middleX, middleY);
+          return;
+        }
+        if (detailed) ctx.lineTo(middleX, middleY);
+      });
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    if (detailed) {
+      // Shallow water along the coasts
+      ctx.strokeStyle = '#6fbdf2';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = radius * 0.05;
+      for (const outline of CONTINENTS) {
+        drawOutline(outline, '#5cc25a');
+        if (outline.some(([longitude]) => Math.cos(longitude * DEGREE + spin) > 0)) ctx.stroke();
       }
-      if (anyVisible) ctx.fill();
     }
+    for (const outline of CONTINENTS) drawOutline(outline, '#5cc25a');
+    if (detailed) for (const [color, outline] of LAND_DETAILS) drawOutline(outline, color);
   }
   if (body.continents || body.cap) {
     ctx.fillStyle = body.cap ?? '#ffffff';
@@ -579,9 +653,77 @@ function drawGlobe(ctx, body, x, y, radius, spin, light) {
       ctx.fill();
     }
   }
+  if (detailed) {
+    // Clouds drift a little faster than the ground below them
+    ctx.fillStyle = '#ffffffc8';
+    for (const [longitude, latitude, size] of CLOUDS) {
+      ctx.beginPath();
+      for (const [puffX, puffY, puffSize] of [[-9, 0, 0.07], [0, 2.5, 0.09], [9, 0.5, 0.075], [17, -1, 0.045]]) {
+        const turn = (longitude + puffX * size) * DEGREE + spin + clock * 0.03;
+        const facing = Math.cos(turn);
+        if (facing < 0.05) continue;
+        const flat = Math.cos((latitude + puffY) * DEGREE);
+        const [puffCenterX, puffCenterY] = [Math.sin(turn) * flat * radius, -Math.sin((latitude + puffY) * DEGREE) * radius];
+        const puffWidth = puffSize * size * radius * facing * 1.3;
+        ctx.moveTo(puffCenterX + puffWidth, puffCenterY);
+        ctx.ellipse(puffCenterX, puffCenterY, puffWidth, puffSize * size * radius * 0.62, 0, 0, TAU);
+      }
+      // One shape, so overlapping puffs do not show
+      ctx.fill();
+    }
+  }
   ctx.restore();
 
   if (light) drawNightSide(ctx, radius, light.angle, light.depth, light.color ?? '#080b2ca0');
+  if (detailed) {
+    ctx.save();
+    ctx.rotate(tilt);
+    // Direction of the sun, seen from the tilted earth: right, down, towards the viewer
+    const sideways = light ? Math.sqrt(Math.max(0, 1 - light.depth ** 2)) : 0;
+    const sunX = light ? Math.cos(light.angle - tilt) * sideways : 0;
+    const sunY = light ? Math.sin(light.angle - tilt) * sideways : 0;
+    const sunZ = light ? light.depth : 1;
+    CITIES.forEach(([longitude, latitude, size], cityIndex) => {
+      const turn = longitude * DEGREE + spin;
+      const flat = Math.cos(latitude * DEGREE);
+      const [cityX, cityY, facing] = [Math.sin(turn) * flat, -Math.sin(latitude * DEGREE), Math.cos(turn) * flat];
+      if (facing < 0.12) return;
+      const night = clamp(0.3 - (cityX * sunX + cityY * sunY + facing * sunZ) * 7);
+      const unit = radius * 0.012 * (size === 2 ? 1.25 : 0.9);
+      ctx.save();
+      ctx.translate(cityX * radius, cityY * radius);
+      // Flatter towards the rim
+      ctx.scale(Math.max(0.35, facing), 1);
+      if (night > 0) {
+        ctx.globalAlpha = night;
+        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, unit * 5);
+        glow.addColorStop(0, '#ffd86bb0');
+        glow.addColorStop(1, '#ffd86b00');
+        fillCircle(ctx, 0, 0, unit * 5, glow);
+        // The city itself and its suburbs, twinkling
+        for (let lampIndex = 0; lampIndex < size * 4; lampIndex++) {
+          const direction = cityIndex * 1.7 + lampIndex * 2.4;
+          const away = unit * (lampIndex === 0 ? 0 : 1 + (lampIndex % 3) * 0.9);
+          ctx.globalAlpha = night * (0.75 + 0.25 * Math.sin(clock * 3 + cityIndex + lampIndex * 2));
+          fillCircle(ctx, Math.cos(direction) * away, Math.sin(direction) * away, unit * (lampIndex === 0 ? 0.75 : 0.42), '#fff0b0');
+        }
+      }
+      if (night < 1) {
+        ctx.globalAlpha = 1 - night;
+        if (size === 1) {
+          fillCircle(ctx, 0, 0, unit * 1.3, '#ffffff');
+          fillCircle(ctx, 0, 0, unit * 0.85, '#7c869f');
+        } else {
+          for (const [houseX, houseHeight, color] of [[-2.6, 3.4, '#7d88a6'], [-0.9, 5.6, '#f3f5fb'], [0.8, 4.3, '#a3adc6']]) {
+            ctx.fillStyle = color;
+            ctx.fillRect(houseX * unit, -houseHeight * unit, unit * 1.75, houseHeight * unit);
+          }
+        }
+      }
+      ctx.restore();
+    });
+    ctx.restore();
+  }
   if (body.ring) drawRingHalf(0);
   ctx.restore();
 }
@@ -701,6 +843,151 @@ function drawChild(ctx, x, y, height, weights, time) {
     drawLimb(-0.18, -0.87, 0.18, -0.87, 0.07, '#ffffff');
     fillCircle(ctx, 0, -1.08, 0.06, '#ffffff');
     ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+// Whole animals that move; many emojis are only a head. x/y: middle, size: about the width, facing: 1 = looks to the right
+function drawAnimal(ctx, kind, x, y, size, facing, time) {
+  const outline = '#22264a';
+  const oval = (centerX, centerY, radiusX, radiusY, color, turn = 0) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(centerX, centerY, radiusX, radiusY, turn, 0, TAU);
+    ctx.fill();
+  };
+  const line = (points, width, color) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    points.forEach(([pointX, pointY]) => ctx.lineTo(pointX, pointY));
+    ctx.stroke();
+  };
+  const shape = (color, startX, startY, ...curves) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    for (const curve of curves) ctx.quadraticCurveTo(...curve);
+    ctx.fill();
+  };
+  const eye = (eyeX, eyeY, radius) => {
+    fillCircle(ctx, eyeX, eyeY, radius, '#ffffff');
+    fillCircle(ctx, eyeX + radius * 0.25, eyeY, radius * 0.6, outline);
+  };
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size * facing, size);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const step = Math.sin(time * 9);
+
+  if (kind === 'bird' || kind === 'birdFlying') {
+    const flying = kind === 'birdFlying';
+    const flap = flying ? Math.sin(time * 11) : 0;
+    const wing = (color, lift) => shape(color, 0.1, -0.04, [-0.02, -0.12 - lift * 0.55, -0.24, -0.06 - lift * 0.62], [-0.2, 0.06 - lift * 0.1, 0.02, 0.1]);
+    shape('#2f6fb8', -0.24, 0, [-0.4, -0.1, -0.56, -0.08], [-0.46, 0, -0.52, 0.1], [-0.36, 0.1, -0.2, 0.1]);
+    if (flying) wing('#2f6fb8', flap * 0.8);
+    else for (const legX of [-0.02, 0.07]) line([[legX, 0.18], [legX + 0.01, 0.34], [legX + 0.08, 0.34]], 0.025, '#e8923a');
+    oval(0, 0.03, 0.29, 0.19, '#4a95e0', -0.12);
+    oval(0.07, 0.09, 0.2, 0.12, '#ffd9b0', -0.12);
+    fillCircle(ctx, 0.25, -0.13, 0.155, '#4a95e0');
+    shape('#f5a02f', 0.37, -0.17, [0.48, -0.14, 0.53, -0.1], [0.45, -0.07, 0.37, -0.07]);
+    eye(0.29, -0.16, 0.045);
+    if (flying) wing('#3a80cc', flap);
+    else shape('#3a80cc', 0.12, -0.05, [-0.1, -0.12, -0.3, 0.06], [-0.08, 0.18, 0.12, 0.08]);
+  } else if (kind === 'squirrel') {
+    const wag = Math.sin(time * 3) * 0.03;
+    // Big bushy tail
+    shape('#b9622e', -0.12, 0.34, [-0.52, 0.34, -0.46, -0.02 + wag], [-0.5, -0.44 + wag, -0.2, -0.42 + wag], [-0.02, -0.38 + wag, -0.12, -0.2 + wag], [-0.28, -0.22 + wag, -0.24, 0.02], [-0.2, 0.16, -0.04, 0.24]);
+    shape('#d98a4e', -0.18, 0.28, [-0.42, 0.24, -0.38, -0.04 + wag], [-0.4, -0.34 + wag, -0.22, -0.34 + wag], [-0.32, -0.16 + wag, -0.29, 0.04], [-0.26, 0.2, -0.18, 0.28]);
+    oval(0.02, 0.17, 0.17, 0.21, '#c9713a');
+    oval(0.08, 0.2, 0.09, 0.15, '#f7dcc0');
+    oval(0.04, 0.35, 0.16, 0.05, '#b9622e');
+    for (const earX of [0.05, 0.17]) shape('#c9713a', earX - 0.04, -0.18, [earX - 0.02, -0.36, earX + 0.02, -0.34], [earX + 0.05, -0.26, earX + 0.05, -0.17]);
+    oval(0.14, -0.08, 0.16, 0.135, '#c9713a');
+    oval(0.23, -0.04, 0.075, 0.06, '#f7dcc0');
+    fillCircle(ctx, 0.3, -0.06, 0.022, outline);
+    eye(0.17, -0.11, 0.042);
+    // Nibbles a nut
+    oval(0.27, 0.1 + step * 0.006, 0.055, 0.065, '#8a5a34');
+    line([[0.08, 0.08], [0.18, 0.13], [0.24, 0.11 + step * 0.006]], 0.055, '#b9622e');
+  } else if (kind === 'rabbit') {
+    const hop = Math.abs(Math.sin(time * 3)) * 0.07;
+    ctx.translate(0, -hop);
+    fillCircle(ctx, -0.36, 0.16, 0.085, '#ffffff');
+    oval(-0.1, 0.13, 0.29, 0.21, '#b39b86');
+    oval(-0.17, 0.2, 0.15, 0.15, '#a58c77');
+    oval(-0.12, 0.345, 0.16, 0.05, '#c8b4a1');
+    oval(0.14, 0.33, 0.08, 0.05, '#c8b4a1');
+    for (const [earX, turn, color] of [[0.13, -0.25, '#a58c77'], [0.22, 0.02, '#b39b86']]) {
+      oval(earX, -0.3, 0.05, 0.18, color, turn);
+      oval(earX, -0.29, 0.024, 0.13, '#f3b9bd', turn);
+    }
+    oval(0.2, -0.05, 0.165, 0.14, '#b39b86');
+    oval(0.28, 0, 0.08, 0.06, '#efe4d8');
+    fillCircle(ctx, 0.35, -0.03, 0.022, '#e8818c');
+    eye(0.23, -0.09, 0.042);
+  } else if (kind === 'butterfly') {
+    // Wings open and close
+    const open = 0.35 + 0.65 * Math.abs(Math.sin(time * 6));
+    for (const side of [-1, 1]) {
+      oval(side * 0.23 * open, -0.12, 0.22 * open, 0.2, '#f58a2c', side * -0.35);
+      oval(side * 0.18 * open, 0.15, 0.16 * open, 0.15, '#ffb347', side * 0.4);
+      oval(side * 0.26 * open, -0.14, 0.1 * open, 0.09, '#ffe08a');
+      oval(side * 0.2 * open, 0.17, 0.06 * open, 0.055, '#fff3c8');
+      line([[0, -0.2], [side * 0.05, -0.32], [side * 0.11, -0.37]], 0.02, outline);
+    }
+    oval(0, 0.01, 0.04, 0.22, '#3b2f2a');
+    fillCircle(ctx, 0, -0.2, 0.055, '#3b2f2a');
+  } else if (kind === 'ladybird') {
+    for (const [index, legX] of [-0.18, 0, 0.18].entries()) line([[legX, 0.1], [legX + step * (index % 2 ? 0.05 : -0.05), 0.24]], 0.045, outline);
+    fillCircle(ctx, 0.31, 0.03, 0.14, outline);
+    line([[0.36, -0.06], [0.42, -0.19]], 0.025, outline);
+    ctx.fillStyle = '#e23b32';
+    ctx.beginPath();
+    ctx.ellipse(0, 0.12, 0.33, 0.36, 0, Math.PI, TAU);
+    ctx.fill();
+    line([[0.03, -0.23], [0, 0.11]], 0.022, outline);
+    for (const [dotX, dotY, dotSize] of [[-0.18, -0.01, 0.055], [-0.06, -0.12, 0.045], [0.13, -0.09, 0.05], [0.18, 0.05, 0.045]]) fillCircle(ctx, dotX, dotY, dotSize, outline);
+    eye(0.36, 0, 0.05);
+  } else if (kind === 'ant') {
+    for (const [index, legX] of [-0.06, 0.03, 0.12].entries()) line([[legX, 0.03], [legX + (index - 1) * 0.1, 0.06], [legX + (index - 1) * 0.15 + step * (index % 2 ? 0.04 : -0.04), 0.22]], 0.028, '#4a2c1e');
+    oval(-0.24, 0, 0.18, 0.125, '#6b3d28');
+    oval(0.03, 0.01, 0.12, 0.08, '#7d4830');
+    fillCircle(ctx, 0.25, -0.04, 0.12, '#6b3d28');
+    line([[0.3, -0.13], [0.36, -0.25], [0.45, -0.25]], 0.022, '#4a2c1e');
+    line([[0.24, -0.14], [0.27, -0.27], [0.36, -0.31]], 0.022, '#4a2c1e');
+    eye(0.29, -0.06, 0.04);
+  } else if (kind === 'caterpillar') {
+    for (let part = 0; part < 6; part++) {
+      const partX = -0.38 + part * 0.13;
+      const partY = 0.08 - Math.max(0, Math.sin(time * 4 - part * 0.9)) * 0.1;
+      line([[partX, partY + 0.05], [partX, 0.21]], 0.04, '#e8923a');
+      fillCircle(ctx, partX, partY, 0.115, part % 2 ? '#8fd14f' : '#74bd3a');
+    }
+    line([[0.38, -0.12], [0.35, -0.27]], 0.025, outline);
+    line([[0.45, -0.11], [0.5, -0.25]], 0.025, outline);
+    fillCircle(ctx, 0.4, 0, 0.15, '#8fd14f');
+    eye(0.44, -0.04, 0.05);
+    line([[0.42, 0.06], [0.47, 0.075], [0.51, 0.05]], 0.02, outline);
+  } else if (kind === 'snail') {
+    const reach = Math.sin(time * 1.5) * 0.03;
+    shape('#e8c493', -0.5, 0.24, [-0.3, 0.1, 0.1, 0.12], [0.22, 0.1, 0.25 + reach, -0.12], [0.42 + reach, -0.2, 0.46 + reach, -0.02], [0.44 + reach, 0.24, 0.24, 0.24], [0, 0.25, -0.5, 0.24]);
+    for (const [feelerX, tipX] of [[0.3, 0.27], [0.4, 0.45]]) {
+      line([[feelerX + reach, -0.1], [tipX + reach, -0.29]], 0.03, '#e8c493');
+      eye(tipX + reach, -0.31, 0.04);
+    }
+    fillCircle(ctx, -0.06, -0.06, 0.25, '#b9713c');
+    // Spiral on the shell
+    ctx.strokeStyle = '#f0c088';
+    ctx.lineWidth = 0.045;
+    ctx.beginPath();
+    for (let turn = 0; turn <= 40; turn++) {
+      const spiral = (turn / 40) * TAU * 2;
+      ctx.lineTo(-0.06 + Math.cos(spiral) * (0.02 + (turn / 40) * 0.18), -0.06 + Math.sin(spiral) * (0.02 + (turn / 40) * 0.18));
+    }
+    ctx.stroke();
+    line([[0.38 + reach, 0.07], [0.41 + reach, 0.075], [0.44 + reach, 0.05]], 0.02, outline);
   }
   ctx.restore();
 }
@@ -1064,7 +1351,6 @@ const TOPICS = [
     views: [
       { name: 'weather', icon: '🌧️', labels: { en: 'Weather', de: 'Wetter', fr: 'Météo', it: 'Meteo', rm: 'Aura', es: 'Clima', nl: 'Weer' } },
       { name: 'life', icon: '🌱', labels: { en: 'Tree', de: 'Baum', fr: 'Arbre', it: 'Albero', rm: 'Planta', es: 'Árbol', nl: 'Boom' } },
-      { name: 'animals', icon: '🐣', labels: { en: 'Animals', de: 'Tiere', fr: 'Animaux', it: 'Animali', rm: 'Animals', es: 'Animales', nl: 'Dieren' } },
     ],
   },
 ];
@@ -1162,7 +1448,7 @@ const earthScene = {
     ctx.arc(centerX, centerY, radius * 1.65, 0, TAU);
     ctx.stroke();
     drawSatellites(false);
-    drawGlobe(ctx, PLANETS[EARTH_INDEX], centerX, centerY, radius, time * 0.2, { angle: Math.PI, depth: 0.5, color: '#080b2c66' });
+    drawGlobe(ctx, PLANETS[EARTH_INDEX], centerX, centerY, radius, time * 0.2, { angle: Math.PI, depth: 0.12, color: '#080b2cb8' });
     drawGlobe(ctx, MOON, moon.x, moon.y, moon.radius, 0, { angle: Math.PI, depth: 0.4 });
     drawGlow(ctx, moon.x, moon.y, moon.radius, time);
     drawLabel(ctx, planetNames[EARTH_INDEX], centerX, centerY + radius * 1.22, radius * 0.24);
@@ -1535,14 +1821,16 @@ const seasonsScene = {
     // Each season has a visitor
     const visitors = [
       ['⛄', winter, 0.87, 0.91, 0.16],
-      ['🐰', spring, 0.87, 0.92, 0.11],
-      ['🦋', summer, 0.5 + Math.sin(time * 0.9) * 0.12, 0.6 + Math.sin(time * 2.3) * 0.05, 0.08],
+      ['rabbit', spring, 0.87, 0.91, 0.17],
+      ['butterfly', summer, 0.5 + Math.sin(time * 0.9) * 0.12, 0.6 + Math.sin(time * 2.3) * 0.05, 0.09],
       ['🐝', summer, 0.84 + Math.cos(time * 1.1) * 0.08, 0.87 + Math.sin(time * 3) * 0.03, 0.06],
       ['🦔', autumn, 0.85 + Math.sin(time * 0.4) * 0.05, 0.93, 0.1],
     ];
-    for (const [emoji, weight, x, y, scale] of visitors) {
+    for (const [visitor, weight, x, y, scale] of visitors) {
       const amount = clamp(weight * 2 - 0.7);
-      if (amount > 0) drawEmoji(ctx, emoji, atX(x), atY(y), size * scale * amount);
+      if (amount === 0) continue;
+      if (visitor === 'rabbit' || visitor === 'butterfly') drawAnimal(ctx, visitor, atX(x), atY(y), size * scale * amount, -1, time);
+      else drawEmoji(ctx, visitor, atX(x), atY(y), size * scale * amount);
     }
 
     // Snow, petals or leaves in the air
@@ -2504,6 +2792,205 @@ const yearScene = {
 
 // ---------------------------------------------------------------- scene: circle of life
 
+// Pictures in a circle, clockwise from the top, with a hand pointing at the current one
+function drawPictureRing(ctx, ring, icons, iconRadius, angle) {
+  fillCircle(ctx, ring.x, ring.y, ring.radius + iconRadius * 1.35, '#ffffff70');
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = iconRadius * 0.3;
+  ctx.beginPath();
+  ctx.arc(ring.x, ring.y, ring.radius, 0, TAU);
+  ctx.stroke();
+  const current = Math.round((angle / TAU) * icons.length) % icons.length;
+  icons.forEach((icon, index) => {
+    fillCircle(ctx, icon.x, icon.y, iconRadius * (index === current ? 1.15 : 0.95), index === current ? '#ffe36b' : '#ffffff');
+    drawEmoji(ctx, icon.icon, icon.x, icon.y, iconRadius * 1.2);
+  });
+  ctx.save();
+  ctx.translate(ring.x, ring.y);
+  ctx.rotate(angle);
+  ctx.fillStyle = '#e8743f';
+  ctx.beginPath();
+  ctx.moveTo(0, -ring.radius * 0.6);
+  ctx.lineTo(ring.radius * 0.13, 0);
+  ctx.lineTo(-ring.radius * 0.13, 0);
+  ctx.fill();
+  ctx.restore();
+  fillCircle(ctx, ring.x, ring.y, ring.radius * 0.15, '#e8743f');
+}
+
+// One flower's life. progress 0..1: seed, sprout, bud, bloom, wilting, and back into the soil. height: when fully grown
+function drawFlower(ctx, x, groundY, height, progress, petalColor, time) {
+  const ramp = (from, to) => {
+    const linear = clamp((progress - from) / (to - from));
+    return linear * linear * (3 - 2 * linear);
+  };
+  const growth = ramp(0.08, 0.38);
+  const opening = ramp(0.36, 0.5);
+  const wilting = ramp(0.68, 0.84);
+  const vanishing = ramp(0.86, 0.98);
+  const stemColor = blend([['#4ca336', 1 - wilting], ['#9c7a42', wilting]]);
+  ctx.save();
+  ctx.translate(x, groundY);
+  ctx.scale(height, height);
+  ctx.lineCap = 'round';
+
+  // Seed in the ground, and its roots
+  const seedAlpha = 1 - ramp(0.16, 0.3);
+  if (growth > 0) {
+    ctx.globalAlpha = 1 - vanishing;
+    ctx.strokeStyle = '#d8b184';
+    ctx.lineWidth = 0.022;
+    for (const [rootX, rootY] of [[-0.13, 0.2], [0.02, 0.27], [0.14, 0.18]]) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0.02);
+      ctx.quadraticCurveTo(rootX * 0.2 * growth, rootY * 0.6 * growth, rootX * growth, rootY * growth);
+      ctx.stroke();
+    }
+  }
+  if (seedAlpha > 0) {
+    ctx.globalAlpha = seedAlpha;
+    ctx.fillStyle = '#5d3b22';
+    ctx.beginPath();
+    ctx.ellipse(0, 0.1, 0.045, 0.065, 0.3, 0, TAU);
+    ctx.fill();
+  }
+
+  if (growth > 0 && vanishing < 1) {
+    // The stem bends down and sinks together at the end
+    const tall = growth * (1 - 0.3 * wilting) * (1 - 0.85 * vanishing);
+    const sway = Math.sin(time * 1.6) * 0.03 * growth * (1 - wilting);
+    const headX = sway + 0.24 * wilting;
+    const headY = -tall + 0.12 * wilting;
+    ctx.globalAlpha = 1 - vanishing;
+    ctx.strokeStyle = stemColor;
+    ctx.lineWidth = 0.045;
+    ctx.beginPath();
+    ctx.moveTo(0, 0.02);
+    ctx.bezierCurveTo(0, -tall * 0.5, sway * 0.5 - 0.02 * wilting, -tall * (1 + 0.25 * wilting), headX, headY);
+    ctx.stroke();
+    ctx.fillStyle = stemColor;
+    for (const [side, leafHeight] of [[-1, 0.28], [1, 0.42]]) {
+      const leafSize = clamp((growth - leafHeight) * 3.5 + 0.35 * clamp(growth * 6)) * (1 - 0.35 * wilting);
+      ctx.save();
+      ctx.translate(0, -tall * leafHeight);
+      ctx.rotate(side * (-0.55 + 1.1 * wilting));
+      ctx.beginPath();
+      ctx.ellipse(side * 0.13 * leafSize, 0, 0.14 * leafSize, 0.055 * leafSize, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const headSize = clamp((growth - 0.6) * 2.5) * (1 - 0.25 * wilting);
+    if (headSize > 0) {
+      ctx.save();
+      ctx.translate(headX, headY);
+      ctx.rotate(wilting * 2.1);
+      ctx.scale(headSize, headSize);
+      if (opening < 1) {
+        // Closed bud
+        ctx.globalAlpha = (1 - opening) * (1 - vanishing);
+        ctx.fillStyle = petalColor;
+        ctx.beginPath();
+        ctx.ellipse(0, -0.09, 0.075, 0.13, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#4ca336';
+        ctx.beginPath();
+        ctx.ellipse(0, -0.02, 0.085, 0.08, 0, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 1 - vanishing;
+      }
+      if (opening > 0) {
+        ctx.fillStyle = blend([[petalColor, 1 - wilting], ['#a98658', wilting]]);
+        for (let petal = 0; petal < 9; petal++) {
+          // Petals fall off one after the other
+          if (wilting * 11 > petal + 3) continue;
+          ctx.save();
+          ctx.rotate(((petal * 4) % 9 / 9) * TAU);
+          ctx.beginPath();
+          ctx.ellipse(0, -0.15 * opening, 0.062 * opening, 0.115 * opening, 0, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+        fillCircle(ctx, 0, 0, 0.088 * opening, blend([['#ffc93c', 1 - wilting], ['#6e4726', wilting]]));
+      }
+      ctx.restore();
+    }
+
+    // Falling petals, and then the seeds for the next round
+    const falling = ramp(0.7, 0.9);
+    if (falling > 0 && falling < 1) {
+      for (let piece = 0; piece < 7; piece++) {
+        const isSeed = piece > 3;
+        const way = clamp(falling * 1.8 - piece * 0.12);
+        if (way <= 0) continue;
+        ctx.globalAlpha = way < 1 || isSeed ? 1 - vanishing : (1 - vanishing) * 0.6;
+        ctx.fillStyle = isSeed ? '#5d3b22' : petalColor;
+        ctx.beginPath();
+        ctx.ellipse(headX + (piece - 3) * 0.085 * way + Math.sin(way * 7 + piece) * 0.03, headY + (0.01 - headY) * way * way, isSeed ? 0.026 : 0.05, isSeed ? 0.036 : 0.024, way * 5 + piece, 0, TAU);
+        ctx.fill();
+      }
+    }
+  }
+  // What is left becomes good soil
+  if (vanishing > 0 && vanishing < 1) {
+    for (let dot = 0; dot < 6; dot++) {
+      ctx.globalAlpha = Math.sin(vanishing * Math.PI);
+      fillCircle(ctx, (dot - 2.5) * 0.075, 0.03 + vanishing * (0.08 + (dot % 3) * 0.05), 0.02, '#ffd84a');
+    }
+  }
+  ctx.restore();
+}
+
+// A chubby earthworm in its tunnel. x/y: middle, direction: 1 = looks to the right
+function drawWorm(ctx, x, y, length, direction, time) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(direction * length, length);
+  // Crawling: a hump travels through the body while it stretches and pulls itself together
+  const stretch = 1 + 0.09 * Math.sin(time * 2);
+  const bodyPoint = (part) => ({ x: (part - 0.5) * stretch, y: -0.07 * Math.sin(part * Math.PI * 2 - time * 2) * Math.sin(part * Math.PI) - 0.03 * Math.sin(part * Math.PI) });
+  const thickness = (part) => 0.092 * Math.min(1, 0.45 + part * 2.2) * (part > 0.94 ? 1.06 : 1);
+  const parts = Array.from({ length: 41 }, (_, step) => step / 40);
+
+  ctx.strokeStyle = '#3a2416';
+  ctx.lineWidth = 0.3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-0.75, 0.04);
+  ctx.quadraticCurveTo(0, -0.05, 0.52, 0);
+  ctx.stroke();
+
+  // Outline, body, and a lighter back on top
+  for (const [extra, shift, color] of [[0.018, 0, '#b5616b'], [0, 0, '#ee96a0'], [-0.045, -0.026, '#f9bcc3']]) {
+    for (const part of parts) {
+      const { x: partX, y: partY } = bodyPoint(part);
+      fillCircle(ctx, partX, partY + shift, thickness(part) + extra, color);
+    }
+  }
+  // Rings
+  ctx.lineWidth = 0.012;
+  ctx.strokeStyle = '#cf7480';
+  for (let ring = 2; ring < 18; ring++) {
+    const part = ring / 20;
+    const { x: ringX, y: ringY } = bodyPoint(part);
+    ctx.beginPath();
+    ctx.ellipse(ringX, ringY, thickness(part) * 0.3, thickness(part) * 0.96, 0, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+  }
+
+  const head = bodyPoint(1);
+  for (const [eyeX, eyeY] of [[-0.012, -0.05], [0.062, -0.042]]) {
+    fillCircle(ctx, head.x + eyeX, head.y + eyeY, 0.037, '#ffffff');
+    fillCircle(ctx, head.x + eyeX + 0.01, head.y + eyeY + 0.004, 0.02, '#22264a');
+  }
+  ctx.strokeStyle = '#7d2f3b';
+  ctx.lineWidth = 0.015;
+  ctx.beginPath();
+  ctx.arc(head.x + 0.03, head.y + 0.012, 0.04, 0.1 * Math.PI, 0.85 * Math.PI);
+  ctx.stroke();
+  ctx.restore();
+}
+
 // One round: seed -> sprout -> tree -> fallen tree -> bugs and worms -> soil -> next seed.
 // The dial runs clockwise from the top, like the ring of pictures on screen
 const lifeScene = {
@@ -2639,6 +3126,23 @@ const lifeScene = {
       ctx.stroke();
     });
 
+    // Flowers live much shorter than trees: three rounds while the tree has one. Each is at another point of its life
+    const flowerRounds = 3;
+    const flowerPlaces = width > height ? [0.73, 0.8, 0.87] : [0.77, 0.86, 0.95];
+    flowerPlaces.forEach((place, flowerIndex) => {
+      const flowerProgress = wrap(progress * flowerRounds + flowerIndex / 3 + 0.1, 1);
+      const flowerHeight = size * [0.2, 0.17, 0.22][flowerIndex];
+      drawFlower(ctx, width * place, groundY, flowerHeight, flowerProgress, ['#ff6f91', '#b57bff', '#ff9a3c'][flowerIndex], time + flowerIndex);
+      // A bee visits while it blooms
+      const visit = clamp((flowerProgress - 0.48) * 12) * clamp((0.68 - flowerProgress) * 12);
+      if (visit > 0) {
+        ctx.save();
+        ctx.globalAlpha = visit;
+        drawEmoji(ctx, '🐝', width * place + Math.sin(time * 1.7) * size * 0.045, groundY - flowerHeight * 1.32 + Math.sin(time * 4) * size * 0.01, size * 0.045);
+        ctx.restore();
+      }
+    });
+
     // The fallen trunk crumbles piece by piece
     const logAlpha = ramp(0.485, 0.53);
     const logLength = treeSize * 0.62;
@@ -2697,44 +3201,35 @@ const lifeScene = {
       ctx.restore();
     }
 
-    // Worms live in the soil; many more come when there is something to eat
-    [[0.02, 0.2, 1], [0.3, 0.36, -1], [0.5, 0.17, 1], [0.15, 0.5, -1]].forEach(([offset, depth, direction], wormIndex) => {
-      const amount = wormIndex === 1 ? 1 : bugs;
+    // Worms live in the soil; more of them come when there is something to eat
+    [[0.62, 0.34, -1], [0.08, 0.5, 1], [0.42, 0.66, 1]].forEach(([offset, depth, direction], wormIndex) => {
+      const amount = wormIndex === 0 ? 1 : bugs;
       if (amount <= 0) return;
-      const wormX = treeX + treeSize * offset + Math.sin(time * 0.35 + wormIndex * 2) * size * 0.06;
-      const wormY = groundY + (height - groundY) * depth;
-      const wormLength = size * 0.11 * amount;
-      const bodyPoint = (part) => [wormX + direction * (part - 0.5) * wormLength * (1 + 0.12 * Math.sin(time * 3)), wormY + Math.sin(part * 7 - time * 4) * size * 0.011];
-      ctx.strokeStyle = '#f29a9a';
-      ctx.lineWidth = size * 0.023 * amount;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      for (let step = 0; step <= 14; step++) ctx.lineTo(...bodyPoint(step / 14));
-      ctx.stroke();
-      const [headX, headY] = bodyPoint(1);
-      for (const side of [-1, 1]) {
-        fillCircle(ctx, headX + side * size * 0.006 * amount, headY - size * 0.004, size * 0.0055 * amount, '#ffffff');
-        fillCircle(ctx, headX + side * size * 0.006 * amount, headY - size * 0.004, size * 0.003 * amount, '#22264a');
-      }
+      const crawl = Math.sin(time * 0.4 + wormIndex * 2) * size * 0.012;
+      ctx.save();
+      ctx.globalAlpha = clamp(amount * 1.5);
+      drawWorm(ctx, treeX + treeSize * offset + crawl, groundY + (height - groundY) * depth, size * 0.19 * (0.6 + 0.4 * amount), direction, time + wormIndex * 1.3);
+      ctx.restore();
     });
 
     // Bugs on the wood, mushrooms beside it
     if (bugs > 0) {
       const trunkTop = groundY - logThickness * (1 - rotting * 0.8);
       [[0.08, 0.06], [0.75, 0.085], [1.06, 0.055]].forEach(([along, mushroomSize]) => drawEmoji(ctx, '🍄', treeX + logLength * along, groundY - size * mushroomSize * 0.42 * bugs, size * mushroomSize * bugs));
-      ['🐞', '🐜', '🐛', '🐌'].forEach((bug, index) => {
-        const along = 0.5 + 0.44 * Math.sin(time * (0.25 + index * 0.07) + index * 1.7);
-        drawEmoji(ctx, bug, treeX + logLength * along, trunkTop - size * 0.02 - Math.abs(Math.sin(time * 6 + index)) * size * 0.004, size * 0.052 * bugs);
+      [['ladybird', 0.055], ['ant', 0.05], ['caterpillar', 0.075], ['snail', 0.085]].forEach(([bug, bugSize], index) => {
+        const way = time * (0.22 + index * 0.05) + index * 1.7;
+        const width = size * bugSize * bugs;
+        // Walks to and fro and looks where it is going
+        drawAnimal(ctx, bug, treeX + logLength * (0.5 + 0.42 * Math.sin(way)), trunkTop - width * 0.22, width, Math.cos(way) >= 0 ? 1 : -1, time + index);
       });
     }
 
     // The big tree is a home
     const visitors = ramp(0.28, 0.33) * (1 - ramp(0.4, 0.43));
     if (visitors > 0) {
-      drawEmoji(ctx, '🐿️', treeX + treeSize * 0.22, groundY - size * 0.035, size * 0.08 * visitors);
-      drawEmoji(ctx, '🐦', treeX - treeSize * 0.16, groundY - treeSize * 0.86 + Math.sin(time * 3) * size * 0.005, size * 0.06 * visitors);
-      drawEmoji(ctx, '🦋', treeX + treeSize * (0.3 + 0.2 * Math.sin(time * 0.8)), groundY - treeSize * (0.45 + 0.1 * Math.sin(time * 1.7)), size * 0.05 * visitors);
+      drawAnimal(ctx, 'squirrel', treeX + treeSize * 0.26, groundY - size * 0.045 * visitors, size * 0.13 * visitors, 1, time);
+      drawAnimal(ctx, 'bird', treeX - treeSize * 0.14, groundY - treeSize * 1.03, size * 0.1 * visitors, 1, time);
+      drawAnimal(ctx, 'butterfly', treeX + treeSize * (0.55 + 0.12 * Math.sin(time * 0.8)), groundY - treeSize * (0.45 + 0.1 * Math.sin(time * 1.7)), size * 0.07 * visitors, 1, time);
     }
 
     // A bird brings the next seed. It lands exactly where the round starts again
@@ -2743,8 +3238,8 @@ const lifeScene = {
     if (flight > 0 && flight < 1) {
       const birdX = width * (1.1 - flight * 1.2) + (treeX - width * 0.5) * Math.sin(flight * Math.PI);
       const birdY = groundY - size * 0.42 + Math.sin(time * 5) * size * 0.012;
-      drawEmoji(ctx, '🐦', birdX, birdY, size * 0.1);
-      if (seedDrop === 0) drawEmoji(ctx, '🌰', birdX - size * 0.045, birdY + size * 0.045, size * 0.045);
+      drawAnimal(ctx, 'birdFlying', birdX, birdY, size * 0.17, -1, time);
+      if (seedDrop === 0) drawEmoji(ctx, '🌰', birdX - size * 0.095, birdY + size * 0.005, size * 0.045);
     }
     const seedY = groundY + size * 0.05;
     const seedAlpha = Math.max(seedDrop > 0 ? 1 : 0, 1 - ramp(0.08, 0.16));
@@ -2757,7 +3252,7 @@ const lifeScene = {
       ctx.restore();
     }
 
-    drawPictureRing(ctx, ring, icons, iconRadius, this.dial.angle, time);
+    drawPictureRing(ctx, ring, icons, iconRadius, this.dial.angle);
   },
   // For the mouse cursor: what can be tapped, or dragged
   touchables() {
@@ -2782,421 +3277,6 @@ const lifeScene = {
     const { ring } = this.layout();
     if (this.scrub.onRing) this.dial.dragTo(Math.atan2(x - ring.x, ring.y - y));
     // Swiping sideways anywhere else moves time forwards and backwards
-    else if (this.dial.dragAngle !== null || Math.abs(x - this.scrub.startX) > 10) this.dial.dragTo(this.scrub.angle + ((x - this.scrub.startX) / view.width) * Math.PI);
-  },
-  up() {
-    this.scrub = null;
-    this.dial.dragAngle = null;
-  },
-};
-
-// ---------------------------------------------------------------- scene: life of animals
-
-// Six stages per animal. actor: emoji or a '@' drawing. size and positions are parts of the screen size.
-// friends: [picture, x, height above ground, size]. food flies to the actor. The last stage is always the end,
-// where the young of the stage before are already waiting to start the next round
-const ANIMALS = [
-  {
-    icon: '🐔', place: 'meadow', after: ['🌼', '🌷', '🌱', '🌼'],
-    stages: [
-      { actor: '@nest', size: 0.3 },
-      { actor: '🐣', size: 0.2 },
-      { actor: '🐥', size: 0.24, food: '🪱' },
-      { actor: '🐔', size: 0.36, food: '🌾' },
-      { actor: '🐔', size: 0.36, friends: [['🐓', 0.3, 0, 0.38], ['@nest', -0.3, 0, 0.22]], heart: true },
-      { actor: '🐔', size: 0.36, friends: [['@nest', -0.3, 0, 0.22]] },
-    ],
-  },
-  {
-    icon: '🦋', place: 'meadow', after: ['🌼', '🌷', '🌸', '🌱'],
-    stages: [
-      { actor: '@leafEggs', size: 0.28 },
-      { actor: '🐛', size: 0.22, food: '🍃' },
-      { actor: '@cocoon', size: 0.34 },
-      { actor: '🦋', size: 0.32, fly: 0.12, friends: [['🌷', -0.26, 0, 0.18], ['🌼', 0.27, 0, 0.15]] },
-      { actor: '🦋', size: 0.3, fly: 0.12, friends: [['🦋', 0.28, 0.18, 0.26], ['@leafEggs', -0.3, 0, 0.2]], heart: true },
-      { actor: '🦋', size: 0.3, friends: [['@leafEggs', -0.3, 0, 0.2]] },
-    ],
-  },
-  {
-    icon: '🐸', place: 'pond', after: ['🌼', '🌿', '🌱', '🌷'],
-    stages: [
-      { actor: '@spawn', size: 0.28 },
-      { actor: '@tadpole', size: 0.22, food: '🌿' },
-      { actor: '@tadpoleLegs', size: 0.28 },
-      { actor: '🐸', size: 0.32, food: '🪰' },
-      { actor: '🐸', size: 0.32, friends: [['🐸', 0.3, 0, 0.27], ['@spawn', -0.3, 0, 0.2]], heart: true },
-      { actor: '🐸', size: 0.32, friends: [['@spawn', -0.3, 0, 0.2]] },
-    ],
-  },
-  {
-    icon: '🐢', place: 'beach', after: ['🌱', '🐚', '🦀', '🌿'],
-    stages: [
-      { actor: '@sandEggs', size: 0.28 },
-      { actor: '🐢', size: 0.13, friends: [['🐢', 0.2, 0, 0.11], ['🐢', -0.2, 0.01, 0.11]] },
-      { actor: '🐢', size: 0.24, food: '🌿' },
-      { actor: '🐢', size: 0.4 },
-      { actor: '🐢', size: 0.4, friends: [['🐢', 0.34, 0, 0.32], ['@sandEggs', -0.33, 0, 0.2]], heart: true },
-      { actor: '🐢', size: 0.4, friends: [['@sandEggs', -0.33, 0, 0.2]] },
-    ],
-  },
-  {
-    // No egg: whales are born and drink milk, like us
-    icon: '🐳', place: 'sea', after: ['🦀', '🐙', '🐠', '🦐'],
-    stages: [
-      { actor: '🐋', size: 0.15, friends: [['🐋', 0.12, 0.2, 0.42]] },
-      { actor: '🐋', size: 0.22, friends: [['🐋', 0.12, 0.24, 0.42]] },
-      { actor: '🐋', size: 0.34, food: '🦐' },
-      { actor: '🐳', size: 0.52 },
-      { actor: '🐳', size: 0.5, friends: [['🐋', -0.28, -0.06, 0.15], ['🐋', 0.24, 0.3, 0.36]], heart: true },
-      { actor: '🐳', size: 0.5, friends: [['🐋', -0.28, 0.24, 0.17]] },
-    ],
-  },
-];
-
-// Pictures that do not exist as emoji. Everything else is drawn as emoji
-function drawPicture(ctx, picture, x, y, size, time) {
-  if (!picture.startsWith('@')) {
-    drawEmoji(ctx, picture, x, y, size);
-    return;
-  }
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size, size);
-  ctx.lineCap = 'round';
-  if (picture === '@nest') {
-    for (const [eggX, turn] of [[-0.2, -0.2], [0.2, 0.2], [0, 0]]) {
-      ctx.fillStyle = eggX === 0 ? '#fff6e6' : '#f3e2c6';
-      ctx.beginPath();
-      ctx.ellipse(eggX, 0.03, 0.15, 0.2, turn, 0, TAU);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#a4733f';
-    ctx.beginPath();
-    ctx.ellipse(0, 0.18, 0.48, 0.3, 0, 0, Math.PI);
-    ctx.fill();
-    ctx.strokeStyle = '#c99655';
-    ctx.lineWidth = 0.035;
-    for (let straw = 0; straw < 9; straw++) {
-      const strawX = -0.42 + straw * 0.105;
-      ctx.beginPath();
-      ctx.moveTo(strawX - 0.06, 0.16 + (straw % 2) * 0.06);
-      ctx.lineTo(strawX + 0.09, 0.25 - (straw % 3) * 0.04);
-      ctx.stroke();
-    }
-  } else if (picture === '@sandEggs') {
-    for (const [eggX, eggY] of [[-0.2, 0.08], [0.2, 0.08], [-0.02, -0.06], [0.05, 0.14]]) {
-      fillCircle(ctx, eggX, eggY, 0.15, '#e6dcc8');
-      fillCircle(ctx, eggX - 0.015, eggY - 0.015, 0.13, '#fffaf0');
-    }
-    ctx.fillStyle = '#e2b96c';
-    ctx.beginPath();
-    ctx.ellipse(0, 0.5, 0.52, 0.32, 0, Math.PI, TAU);
-    ctx.fill();
-  } else if (picture === '@leafEggs') {
-    ctx.fillStyle = '#58b544';
-    ctx.beginPath();
-    ctx.moveTo(-0.5, 0.25);
-    ctx.quadraticCurveTo(-0.15, -0.35, 0.5, -0.2);
-    ctx.quadraticCurveTo(0.25, 0.4, -0.5, 0.25);
-    ctx.fill();
-    ctx.strokeStyle = '#3f8f3a';
-    ctx.lineWidth = 0.03;
-    ctx.beginPath();
-    ctx.moveTo(-0.5, 0.25);
-    ctx.quadraticCurveTo(0, 0.08, 0.42, -0.16);
-    ctx.stroke();
-    for (const [eggX, eggY] of [[-0.12, 0], [0.02, -0.08], [0.06, 0.06], [0.18, -0.04]]) fillCircle(ctx, eggX, eggY, 0.055, '#fffbe0');
-  } else if (picture === '@cocoon') {
-    ctx.strokeStyle = '#7a5038';
-    ctx.lineWidth = 0.06;
-    ctx.beginPath();
-    ctx.moveTo(-0.5, -0.4);
-    ctx.quadraticCurveTo(0, -0.5, 0.5, -0.38);
-    ctx.stroke();
-    // Wiggles: something is changing inside
-    ctx.translate(0, -0.43);
-    ctx.rotate(Math.sin(time * 5) * 0.06 * clamp(Math.sin(time * 0.9) * 3));
-    ctx.fillStyle = '#9ccf5c';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(0.26, 0.12, 0.24, 0.55, 0, 0.8);
-    ctx.bezierCurveTo(-0.24, 0.55, -0.26, 0.12, 0, 0);
-    ctx.fill();
-    ctx.strokeStyle = '#79ad3f';
-    ctx.lineWidth = 0.025;
-    for (const [stripeY, reach] of [[0.22, 0.16], [0.36, 0.17], [0.5, 0.13]]) {
-      ctx.beginPath();
-      ctx.moveTo(-reach, stripeY);
-      ctx.quadraticCurveTo(0, stripeY + 0.07, reach, stripeY);
-      ctx.stroke();
-    }
-  } else if (picture === '@spawn') {
-    for (const [eggX, eggY] of [[-0.26, 0.1], [0, 0.16], [0.26, 0.1], [-0.14, -0.1], [0.14, -0.1], [0, -0.26]]) {
-      fillCircle(ctx, eggX, eggY, 0.17, '#e4f7ffc0');
-      fillCircle(ctx, eggX + Math.sin(time * 2 + eggX * 9) * 0.02, eggY, 0.06, '#2b3a2b');
-    }
-  } else {
-    // Tadpole, swimming to the left; the older one already has legs
-    const wag = Math.sin(time * 8) * 0.1;
-    ctx.strokeStyle = '#4d6b3c';
-    ctx.lineWidth = 0.1;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(0.25, wag, picture === '@tadpole' ? 0.48 : 0.36, -wag);
-    ctx.stroke();
-    if (picture === '@tadpoleLegs') {
-      ctx.strokeStyle = '#6fa04f';
-      ctx.lineWidth = 0.06;
-      for (const [legX, side] of [[0.05, 1], [0.05, -1], [-0.22, 1]]) {
-        ctx.beginPath();
-        ctx.moveTo(legX, side * 0.12);
-        ctx.lineTo(legX + 0.1, side * 0.28);
-        ctx.lineTo(legX + 0.01, side * (0.34 + wag * 0.2));
-        ctx.stroke();
-      }
-    }
-    ctx.fillStyle = picture === '@tadpole' ? '#4d6b3c' : '#6fa04f';
-    ctx.beginPath();
-    ctx.ellipse(-0.14, 0, 0.27, 0.2, 0, 0, TAU);
-    ctx.fill();
-    fillCircle(ctx, -0.25, -0.06, 0.06, '#ffffff');
-    fillCircle(ctx, -0.265, -0.06, 0.035, '#22264a');
-  }
-  ctx.restore();
-}
-
-// Pictures in a circle, clockwise from the top, with a hand pointing at the current one
-function drawPictureRing(ctx, ring, icons, iconRadius, angle, time) {
-  fillCircle(ctx, ring.x, ring.y, ring.radius + iconRadius * 1.35, '#ffffff70');
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = iconRadius * 0.3;
-  ctx.beginPath();
-  ctx.arc(ring.x, ring.y, ring.radius, 0, TAU);
-  ctx.stroke();
-  const current = Math.round((angle / TAU) * icons.length) % icons.length;
-  icons.forEach((icon, index) => {
-    fillCircle(ctx, icon.x, icon.y, iconRadius * (index === current ? 1.15 : 0.95), index === current ? '#ffe36b' : '#ffffff');
-    drawPicture(ctx, icon.icon, icon.x, icon.y, iconRadius * 1.2, time);
-  });
-  ctx.save();
-  ctx.translate(ring.x, ring.y);
-  ctx.rotate(angle);
-  ctx.fillStyle = '#e8743f';
-  ctx.beginPath();
-  ctx.moveTo(0, -ring.radius * 0.6);
-  ctx.lineTo(ring.radius * 0.13, 0);
-  ctx.lineTo(-ring.radius * 0.13, 0);
-  ctx.fill();
-  ctx.restore();
-  fillCircle(ctx, ring.x, ring.y, ring.radius * 0.15, '#e8743f');
-}
-
-const animalsScene = {
-  parent: `planet${EARTH_INDEX}`,
-  parentIcon: '🌍',
-  dial: createDial(0, TAU / 30),
-  selected: 0,
-  scrub: null,
-  layout() {
-    const { width, height } = view;
-    const size = Math.min(width, height);
-    const portrait = height >= width;
-    const animal = ANIMALS[this.selected];
-    const ring = portrait
-      ? { x: width / 2, y: height * 0.21, radius: size * 0.18 }
-      : { x: width * 0.8, y: height * 0.32, radius: size * 0.17 };
-    const iconRadius = Math.max(ring.radius * 0.29, 17);
-    const icons = animal.stages.map((stage, index) => {
-      const angle = (index / animal.stages.length) * TAU;
-      // The end is shown by what grows out of it
-      const icon = index === animal.stages.length - 1 ? animal.after[0] : stage.heart ? '❤️' : stage.actor;
-      return { icon, angle, x: ring.x + Math.sin(angle) * ring.radius, y: ring.y - Math.cos(angle) * ring.radius };
-    });
-    const choiceRadius = clamp(size * 0.055, 21, 40);
-    const choicesX = Math.max(width / 2, 100 + choiceRadius * 5.8);
-    const choices = ANIMALS.map(({ icon }, index) => ({ icon, index, x: choicesX + (index - (ANIMALS.length - 1) / 2) * choiceRadius * 2.4, y: height - choiceRadius * 1.6 }));
-    return { width, height, size, animal, ring, icons, iconRadius, choices, choiceRadius, groundY: height * (animal.place === 'sea' ? 0.8 : 0.72), centerX: width * (portrait ? 0.5 : 0.38) };
-  },
-  draw(ctx, time, deltaSeconds) {
-    this.dial.update(deltaSeconds);
-    const { width, height, size, animal, ring, icons, iconRadius, choices, choiceRadius, groundY, centerX } = this.layout();
-    const stageCount = animal.stages.length;
-    const position = (this.dial.angle / TAU) * stageCount;
-    const underwater = animal.place === 'sea';
-
-    // Where it lives
-    const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-    sky.addColorStop(0, underwater ? '#4fb6ea' : '#6fc3f7');
-    sky.addColorStop(1, underwater ? '#14508f' : '#e4f6ff');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, width, height);
-    if (underwater) {
-      for (let bubble = 0; bubble < 16; bubble++) {
-        const flake = FLAKES[bubble];
-        fillCircle(ctx, flake.x * width + Math.sin(time + flake.phase) * size * 0.01, groundY * (1 - wrap(flake.y + time * 0.06 * flake.speed, 1)), size * 0.007 * flake.size, '#ffffff50');
-      }
-      ctx.fillStyle = '#d9c08a';
-      ctx.fillRect(0, groundY, width, height - groundY);
-      for (const [plantX, plantHeight] of [[0.08, 0.2], [0.14, 0.14], [0.88, 0.17], [0.95, 0.23]]) {
-        ctx.strokeStyle = '#2f9a68';
-        ctx.lineWidth = size * 0.016;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(width * plantX, groundY + size * 0.02);
-        ctx.quadraticCurveTo(width * plantX + Math.sin(time + plantX * 9) * size * 0.05, groundY - size * plantHeight * 0.5, width * plantX + Math.sin(time * 1.1 + plantX * 9) * size * 0.03, groundY - size * plantHeight);
-        ctx.stroke();
-      }
-    } else {
-      drawSun(ctx, width * 0.12, height * 0.24, size * 0.055, time, true);
-      if (animal.place === 'beach') {
-        ctx.fillStyle = '#3f9fe4';
-        ctx.fillRect(0, groundY - size * 0.17, width, size * 0.2);
-        ctx.strokeStyle = '#ffffff90';
-        ctx.lineWidth = size * 0.006;
-        for (let row = 0; row < 3; row++) {
-          const waveX = wrap(time * 0.02 + row * 0.37, 1) * width;
-          ctx.beginPath();
-          ctx.arc(waveX, groundY - size * (0.13 - row * 0.035), size * 0.03, Math.PI * 1.15, Math.PI * 1.85);
-          ctx.stroke();
-        }
-      } else {
-        ctx.fillStyle = '#a5dc84';
-        ctx.beginPath();
-        ctx.ellipse(width * 0.7, groundY + size * 0.04, width * 0.65, size * 0.2, 0, Math.PI, TAU);
-        ctx.fill();
-      }
-      ctx.fillStyle = animal.place === 'beach' ? '#f0d596' : '#74c44f';
-      ctx.fillRect(0, groundY - size * 0.05, width, height);
-      if (animal.place === 'pond') {
-        ctx.fillStyle = '#4aaee6';
-        ctx.beginPath();
-        ctx.ellipse(centerX, groundY + size * 0.01, size * 0.47, size * 0.1, 0, 0, TAU);
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff70';
-        ctx.lineWidth = size * 0.005;
-        for (const offset of [0, 0.5]) {
-          const spread = wrap(time * 0.25 + offset, 1);
-          ctx.save();
-          ctx.globalAlpha = 1 - spread;
-          ctx.beginPath();
-          ctx.ellipse(centerX, groundY + size * 0.01, size * 0.4 * spread, size * 0.085 * spread, 0, 0, TAU);
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-    }
-
-    animal.stages.forEach((stage, index) => {
-      // -0.5 .. 0.5 while this stage is shown; neighbours fade over
-      const offset = wrap(position - index + stageCount / 2, stageCount) - stageCount / 2;
-      const alpha = clamp((0.6 - Math.abs(offset)) / 0.2);
-      if (alpha <= 0) return;
-      const ending = index === stageCount - 1;
-      const gone = ending ? clamp((offset + 0.3) / 0.45) : 0;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-
-      // Grows a bit within each stage
-      const actorSize = size * stage.size * (ending || stage.heart ? 1 : 1 + offset * 0.2);
-      const still = stage.actor.startsWith('@') && !stage.actor.startsWith('@tadpole');
-      const swimHeight = underwater ? size * 0.24 : 0;
-      const flyHeight = size * (stage.fly ?? 0) * (1 + 0.3 * Math.sin(time * 1.7));
-      const actorX = centerX + (still || ending ? 0 : Math.sin(time * 0.9) * size * 0.03);
-      // The whale sinks to the bottom of the sea
-      const lift = swimHeight * (ending ? 1 - clamp((offset + 0.55) / 0.35) : 1);
-      const actorY = groundY - actorSize * 0.45 - lift - flyHeight - (still || ending || underwater ? 0 : Math.abs(Math.sin(time * 3)) * size * 0.012) + (underwater && !ending ? Math.sin(time * 1.2) * size * 0.012 : 0);
-
-      for (const [picture, friendX, friendHeight, friendSize] of stage.friends ?? []) {
-        // Babies grow while the old one goes
-        const grown = size * friendSize * (ending ? 1 + 0.15 * (offset + 0.5) : 1);
-        drawPicture(ctx, picture, centerX + size * friendX, groundY - grown * 0.45 - size * friendHeight + (picture.startsWith('@') ? 0 : Math.sin(time * 2 + friendX * 9) * size * 0.008), grown, time + friendX);
-      }
-
-      ctx.save();
-      ctx.globalAlpha = alpha * (1 - gone);
-      ctx.translate(actorX, actorY);
-      // Lies down to rest at the end
-      if (ending) ctx.rotate(-0.3 * clamp((offset + 0.55) / 0.3));
-      if (gone < 1) drawPicture(ctx, stage.actor, 0, 0, actorSize, time);
-      ctx.restore();
-
-      if (stage.food) {
-        for (let bite = 0; bite < 3; bite++) {
-          const way = wrap(time * 0.35 + bite / 3, 1);
-          const startX = centerX - size * (0.36 - bite * 0.05);
-          const startY = actorY - size * (0.1 - bite * 0.09);
-          ctx.globalAlpha = alpha * clamp(way * 5) * clamp((1 - way) * 5);
-          drawEmoji(ctx, stage.food, startX + (actorX - actorSize * 0.35 - startX) * way, startY + (actorY - startY) * way + Math.sin(way * 9) * size * 0.01, size * 0.07 * (1 - way * 0.4));
-        }
-        ctx.globalAlpha = alpha;
-      }
-      if (stage.heart) {
-        for (let heart = 0; heart < 3; heart++) {
-          const rise = wrap(time * 0.3 + heart / 3, 1);
-          ctx.globalAlpha = alpha * Math.sin(rise * Math.PI);
-          drawEmoji(ctx, '❤️', centerX + size * 0.15 + Math.sin(rise * 6 + heart) * size * 0.03, actorY - actorSize * 0.4 - rise * size * 0.14, size * 0.06);
-        }
-        ctx.globalAlpha = alpha;
-      }
-      if (ending) {
-        // Turns into food for others: golden dots sink into the ground, and new life comes out of it
-        for (let dotIndex = 0; dotIndex < 18; dotIndex++) {
-          const flake = FLAKES[dotIndex];
-          const way = wrap(flake.y + time * 0.3 * flake.speed, 1);
-          ctx.globalAlpha = alpha * Math.sin(way * Math.PI) * clamp(gone * 3) * clamp((1.25 - gone) * 4);
-          fillCircle(ctx, centerX + (flake.x - 0.5) * actorSize, groundY - actorSize * 0.5 * (1 - way) + size * 0.05 * way, size * 0.008, '#ffd84a');
-        }
-        ctx.globalAlpha = alpha;
-        animal.after.forEach((picture, growIndex) => {
-          const grown = clamp(gone * 2 - 0.4 - growIndex * 0.15);
-          const pictureSize = size * 0.12 * grown;
-          if (grown > 0) drawEmoji(ctx, picture, centerX + size * (growIndex - 1.1) * 0.13 + (underwater ? Math.sin(time + growIndex * 2) * size * 0.02 : 0), groundY - pictureSize * 0.4, pictureSize);
-        });
-      }
-      ctx.restore();
-    });
-
-    drawPictureRing(ctx, ring, icons, iconRadius, this.dial.angle, time);
-    for (const choice of choices) {
-      const active = choice.index === this.selected;
-      fillCircle(ctx, choice.x, choice.y, choiceRadius * (active ? 1.12 : 0.98), active ? '#ffe36b' : '#ffffffc0');
-      drawEmoji(ctx, choice.icon, choice.x, choice.y, choiceRadius * 1.25);
-    }
-  },
-  // For the mouse cursor: what can be tapped, or dragged
-  touchables() {
-    const { ring, icons, iconRadius, choices, choiceRadius } = this.layout();
-    return [
-      ...choices.map(({ x, y }) => ({ x, y, reach: choiceRadius * 1.2 })),
-      ...icons.map(({ x, y }) => ({ x, y, reach: iconRadius * 1.25 })),
-      { x: ring.x, y: ring.y, reach: ring.radius + iconRadius * 1.35, drag: true },
-    ];
-  },
-  down(x, y) {
-    const { ring, icons, iconRadius, choices, choiceRadius } = this.layout();
-    const choice = choices.find((candidate) => Math.hypot(candidate.x - x, candidate.y - y) < choiceRadius * 1.2);
-    const icon = icons.find((candidate) => Math.hypot(candidate.x - x, candidate.y - y) < iconRadius * 1.25);
-    if (choice) {
-      this.selected = choice.index;
-      this.dial.angle = 0;
-      this.dial.remaining = 0;
-      this.dial.playing = true;
-      playPop(500, 1000);
-    } else if (icon) {
-      this.dial.sendTo(icon.angle);
-      playPop(400, 800);
-    } else if (Math.hypot(ring.x - x, ring.y - y) < ring.radius + iconRadius * 1.35) {
-      this.scrub = { onRing: true };
-      this.dial.dragTo(Math.atan2(x - ring.x, ring.y - y));
-    } else {
-      this.scrub = { onRing: false, startX: x, angle: this.dial.angle };
-    }
-  },
-  move(x, y) {
-    if (!this.scrub) return;
-    const { ring } = this.layout();
-    if (this.scrub.onRing) this.dial.dragTo(Math.atan2(x - ring.x, ring.y - y));
     else if (this.dial.dragAngle !== null || Math.abs(x - this.scrub.startX) > 10) this.dial.dragTo(this.scrub.angle + ((x - this.scrub.startX) / view.width) * Math.PI);
   },
   up() {
@@ -3279,7 +3359,7 @@ const flightScene = {
     const size = Math.min(width, windowHeight);
     const centerX = width / 2;
     const centerY = windowHeight * 0.42;
-    const baseRadiusOf = (stop) => size * (0.15 + 0.15 * stop.relativeSize) * (stop.body.ring ? 0.8 : 1);
+    const baseRadiusOf = (stop) => size * (0.1 + 0.09 * stop.relativeSize) * (stop.body.ring ? 0.8 : 1);
     const goal = this.destination === null ? null : FLIGHT_STOPS[this.destination];
     // Real space around the destination: x right, y up, z away from us, in screen pixels at the destination.
     // The camera is cameraDistance in front of it
@@ -3451,7 +3531,7 @@ const flightScene = {
       length: size * 0.36,
       direction: [Math.sin(lean) + Math.sin(time * 0.9) * 0.05, 0.42, -Math.cos(lean)],
     };
-    const goalRadius = destinationSpot ? destinationSpot.radius * (destinationSpot.stop.body.ring ? 2.45 : 1.6) : size * 0.3;
+    const goalRadius = destinationSpot ? Math.max(destinationSpot.radius * (destinationSpot.stop.body.ring ? 2.8 : 1.9), size * 0.24) : size * 0.3;
     const circleRadius = Math.min(goalRadius, width * 0.44);
     // The circle is fixed in space, a bit tilted, and seen from wherever the camera is
     const [circleCos, circleSin] = [Math.cos(this.circleAngle), Math.sin(this.circleAngle)];
@@ -3459,7 +3539,7 @@ const flightScene = {
     const flightDirection = rotate([-circleSin, -PATH_OPENING * circleCos, -PATH_DEPTH * circleCos], yaw);
     const chaseDirection = rotate([chase.direction[0], chase.direction[1], -chase.direction[2]], yaw);
     chase.direction = [chaseDirection[0], chaseDirection[1], -chaseDirection[2]];
-    const circle = { x: circleSpot.x, y: circleSpot.y, length: size * 0.19 * circleSpot.scale, direction: [flightDirection[0], flightDirection[1], -flightDirection[2]] };
+    const circle = { x: circleSpot.x, y: circleSpot.y, length: size * 0.15 * circleSpot.scale, direction: [flightDirection[0], flightDirection[1], -flightDirection[2]] };
     const mixPose = (from, to) => from + (to - from) * blendPose;
     const mixedDirection = chase.direction.map((value, axis) => mixPose(value, circle.direction[axis]));
     const directionLength = Math.hypot(...mixedDirection) || 1;
@@ -3579,7 +3659,7 @@ const flightScene = {
 
 // ---------------------------------------------------------------- navigation
 
-const SCENES = { solar: solarScene, seasons: seasonsScene, moon: moonScene, weather: weatherScene, day: dayScene, year: yearScene, life: lifeScene, animals: animalsScene, flight: flightScene };
+const SCENES = { solar: solarScene, seasons: seasonsScene, moon: moonScene, weather: weatherScene, day: dayScene, year: yearScene, life: lifeScene, flight: flightScene };
 PLANETS.forEach((_, index) => {
   SCENES[`planet${index}`] = index === EARTH_INDEX ? earthScene : createPlanetScene(index);
 });

@@ -24,7 +24,7 @@ Start at the solar system, zoom in to a planet, and from Earth on to day and nig
 | Rocket | Fly it to the moon and on to any planet |
 | Moon | Why the moon changes its shape |
 | Time | Day and night with a clock, the seasons, years and birthdays |
-| Nature | The journey of water, the life of a tree, the lives of five animals |
+| Nature | The journey of water, the lives of a tree and of flowers |
 
 Names follow the language of the browser: English, German, French, Italian, Romansh, Spanish and Dutch.
 
