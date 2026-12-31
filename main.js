@@ -754,15 +754,28 @@ function drawPlanetMoons(ctx, planet, x, y, radius, time, inFront, turnPoint = (
   }
 }
 
-// Soft light around something: "this one is worth a tap"
-function drawGlow(ctx, x, y, radius, time) {
-  const glow = ctx.createRadialGradient(x, y, radius * 0.95, x, y, radius * 1.35);
-  glow.addColorStop(0, '#ffe9a000');
-  glow.addColorStop(0.15, '#ffe9a080');
-  glow.addColorStop(1, '#ffe9a000');
+// Light that slowly breathes around everything that can be tapped or dragged.
+// strength 1 adds a faint ring that spreads now and then, for the things to try first
+function drawGlow(ctx, x, y, radius, time, strength = 1) {
+  const reach = radius + clamp(radius * 0.55, 9, 34);
+  const breath = 0.5 + 0.5 * Math.sin(time * 1.6);
+  const glow = ctx.createRadialGradient(x, y, radius * 0.92, x, y, reach);
+  glow.addColorStop(0, '#ffe58a00');
+  glow.addColorStop(0.18, '#ffe58ab0');
+  glow.addColorStop(1, '#ffe58a00');
   ctx.save();
-  ctx.globalAlpha = 0.8 + 0.15 * Math.sin(time * 0.9);
-  fillCircle(ctx, x, y, radius * 1.35, glow);
+  ctx.globalAlpha *= (0.4 + 0.5 * breath) * (0.45 + 0.55 * strength);
+  fillCircle(ctx, x, y, reach, glow);
+  ctx.restore();
+  if (strength < 1) return;
+  const spread = wrap(time / 3.2, 1);
+  ctx.save();
+  ctx.globalAlpha *= 0.45 * Math.sin(Math.min(1, spread * 1.4) * Math.PI);
+  ctx.strokeStyle = '#ffe58a';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(x, y, radius + (reach - radius) * (0.25 + spread), 0, TAU);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -1191,13 +1204,13 @@ const solarScene = {
         drawSun(ctx, centerX, centerY, sunRadius * (1 + 0.25 * Math.sin(this.sunBounce * 14) * this.sunBounce), time, true);
         continue;
       }
+      drawGlow(ctx, x, y, radius, time + index * 0.9, index === EARTH_INDEX ? 1 : 0.35);
       drawPlanetMoons(ctx, PLANETS[index], x, y, radius, time, false);
       drawGlobe(ctx, PLANETS[index], x, y, radius, time * 0.5, { angle: Math.atan2(centerY - y, centerX - x), depth: 0.35 });
       drawPlanetMoons(ctx, PLANETS[index], x, y, radius, time, true);
       if (index === EARTH_INDEX) {
         drawGlobe(ctx, MOON, x + Math.cos(time) * radius * 1.7, y - Math.sin(time) * radius * 1.7, radius * 0.28, 0, null);
-        drawGlow(ctx, x, y, radius, time);
-      }
+              }
       const badgeSize = clamp(view.width / 65, 9, 14) * Math.min(1.6, Math.sqrt(camera.zoom));
       const badgeY = y + radius + badgeSize * 1.3;
       fillCircle(ctx, x, badgeY, badgeSize, '#ffffffe6');
@@ -1350,7 +1363,7 @@ const TOPICS = [
     labels: { en: 'Nature', de: 'Natur', fr: 'Nature', it: 'Natura', rm: 'Natira', es: 'Naturaleza', nl: 'Natuur' },
     views: [
       { name: 'weather', icon: '🌧️', labels: { en: 'Weather', de: 'Wetter', fr: 'Météo', it: 'Meteo', rm: 'Aura', es: 'Clima', nl: 'Weer' } },
-      { name: 'life', icon: '🌱', labels: { en: 'Tree', de: 'Baum', fr: 'Arbre', it: 'Albero', rm: 'Planta', es: 'Árbol', nl: 'Boom' } },
+      { name: 'life', icon: '🌱', labels: { en: 'Plants', de: 'Pflanzen', fr: 'Plantes', it: 'Piante', rm: 'Plantas', es: 'Plantas', nl: 'Planten' } },
     ],
   },
 ];
@@ -1439,6 +1452,7 @@ const earthScene = {
         ctx.arc(satellite.x, satellite.y, satellite.size * (1 + progress * 4), towardEarth - 0.5, towardEarth + 0.5);
         ctx.stroke();
       }
+      drawGlow(ctx, satellite.x, satellite.y, satellite.size * 0.8, time + index * 2, 0.35);
       drawSatellite(ctx, satellite.x, satellite.y, satellite.size, towardEarth - Math.PI / 2, time);
     });
     drawSpace(ctx, { x: 0, y: 0, width: view.width, height: view.height }, time);
@@ -1453,6 +1467,8 @@ const earthScene = {
     drawGlow(ctx, moon.x, moon.y, moon.radius, time);
     drawLabel(ctx, planetNames[EARTH_INDEX], centerX, centerY + radius * 1.22, radius * 0.24);
     drawSatellites(true);
+    // Around the middle of the waiting rocket
+    if (!rocket.flying) drawGlow(ctx, rocket.x + Math.cos(rocket.heading) * rocket.length * 0.5, rocket.y + Math.sin(rocket.heading) * rocket.length * 0.5, rocket.length * 0.55, time + 1.5);
     drawRocket(ctx, rocket.x, rocket.y, rocket.heading, rocket.length, rocket.thrust, time);
     if (rocket.countdown !== null) drawLabel(ctx, String(rocket.countdown), centerX, centerY, radius * 0.75);
     if (rocket.boarding && !leavingName) goTo('flight', 'in');
@@ -1688,6 +1704,7 @@ const seasonsScene = {
         drawHouse(ctx, 0, radius * 0.08, radius * 0.5, clamp(weights[0] * 1.5), false);
         ctx.restore();
       };
+      drawGlow(ctx, earthX, earthY, radius, time);
       drawPole(axisView[2] > 0 ? -1 : 1, '#ff6f91');
       if (house[2] < 0) drawOurHouse();
 
@@ -1974,6 +1991,7 @@ const moonScene = {
       drawGlobe(ctx, PLANETS[EARTH_INDEX], centerX, centerY, earthRadius, time * 0.4, { angle: Math.PI, depth: 0 });
       drawFace(ctx, centerX, centerY, earthRadius * 0.9, moonX, moonY, time);
       // The half facing the sun is always bright, wherever the moon is
+      drawGlow(ctx, moonX, moonY, moonRadius, time);
       drawGlobe(ctx, MOON, moonX, moonY, moonRadius, 0, { angle: Math.PI, depth: 0, color: '#1b2150e0' });
     });
 
@@ -2478,6 +2496,7 @@ const dayScene = {
       const hours = 12 + ((angle - Math.PI) / TAU) * 24;
       const dark = clamp(0.5 + Math.cos(angle) * 4);
       const ink = blend([['#22264a', 1 - dark], ['#ffffff', dark]]);
+      drawGlow(ctx, clock.x, clock.y, clock.radius * 1.1, time, 0.6);
       fillCircle(ctx, clock.x, clock.y, clock.radius * 1.1, '#ffb52e');
       fillCircle(ctx, clock.x, clock.y, clock.radius, blend([['#ffffff', 1 - dark], ['#2b3576', dark]]));
       ctx.font = `bold ${clock.radius * 0.27}px ui-rounded, "Arial Rounded MT Bold", sans-serif`;
@@ -2670,6 +2689,7 @@ const yearScene = {
       drawEmoji(ctx, '🎂', centerX, cakeY, earthRadius * 1.4);
       const earthX = centerX + Math.cos(angle) * orbitX;
       const earthY = centerY - Math.sin(angle) * orbitY;
+      drawGlow(ctx, earthX, earthY, earthRadius, time);
       drawGlobe(ctx, PLANETS[EARTH_INDEX], earthX, earthY, earthRadius, time * 2, { angle: Math.atan2(centerY - earthY, centerX - earthX), depth: 0.35 });
       for (const icon of icons) {
         const reached = icon.age <= age;
@@ -3208,7 +3228,7 @@ const lifeScene = {
       const crawl = Math.sin(time * 0.4 + wormIndex * 2) * size * 0.012;
       ctx.save();
       ctx.globalAlpha = clamp(amount * 1.5);
-      drawWorm(ctx, treeX + treeSize * offset + crawl, groundY + (height - groundY) * depth, size * 0.19 * (0.6 + 0.4 * amount), direction, time + wormIndex * 1.3);
+      drawWorm(ctx, treeX + treeSize * offset + crawl, groundY + (height - groundY) * depth, size * 0.1 * (0.6 + 0.4 * amount), direction, time + wormIndex * 1.3);
       ctx.restore();
     });
 
