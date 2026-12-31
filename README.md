@@ -20,7 +20,8 @@ Start at the solar system, zoom in to a planet, and from Earth on to day and nig
 | Where | What |
 | --- | --- |
 | Solar system | Eight planets that move together, each with a close-up |
-| Earth | Satellites, and a rocket that flies around the moon |
+| Earth | Satellites, and a rocket to launch |
+| Rocket | Fly it to the moon and on to any planet |
 | Moon | Why the moon changes its shape |
 | Time | Day and night with a clock, the seasons, years and birthdays |
 | Nature | The journey of water, the life of a tree, the lives of five animals |

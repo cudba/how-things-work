@@ -272,12 +272,59 @@ function drawSatellite(ctx, x, y, size, rotation, time) {
   ctx.restore();
 }
 
+const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+const emojiOffsets = new Map();
+
+// Emoji fonts place their pictures differently on every system, so 'middle' is rarely the middle.
+// Draws each emoji once in secret and finds how far its visible part is off, as part of the font size
+function emojiOffset(emoji) {
+  const known = emojiOffsets.get(emoji);
+  if (known) return known;
+  const fontSize = 64;
+  const canvasSize = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = canvasSize;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.font = `${fontSize}px ${EMOJI_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(emoji, canvasSize / 2, canvasSize / 2);
+  const { data } = ctx.getImageData(0, 0, canvasSize, canvasSize);
+  let [left, top, right, bottom] = [canvasSize, canvasSize, -1, -1];
+  for (let y = 0; y < canvasSize; y++) {
+    for (let x = 0; x < canvasSize; x++) {
+      if (data[(y * canvasSize + x) * 4 + 3] < 50) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  // Nothing readable, for example with strict privacy settings: leave it where the font puts it
+  const measured = right > left && right - left < canvasSize - 2;
+  const offset = measured
+    ? { x: ((left + right + 1) / 2 - canvasSize / 2) / fontSize, y: ((top + bottom + 1) / 2 - canvasSize / 2) / fontSize }
+    : { x: 0, y: 0 };
+  emojiOffsets.set(emoji, offset);
+  return offset;
+}
+
 function drawEmoji(ctx, emoji, x, y, size) {
-  ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  const offset = emojiOffset(emoji);
+  ctx.font = `${size}px ${EMOJI_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#000';
-  ctx.fillText(emoji, x, y);
+  ctx.fillText(emoji, x - offset.x * size, y - offset.y * size);
+}
+
+// The same centered emoji as a picture for page buttons. Follows the font size of the button
+function createEmojiIcon(emoji) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 160;
+  canvas.className = 'emoji';
+  drawEmoji(canvas.getContext('2d'), emoji, 80, 80, 120);
+  return canvas;
 }
 
 function drawSpace(ctx, area, time, shiftX = 0, shiftY = 0) {
@@ -432,18 +479,15 @@ function drawGlobe(ctx, body, x, y, radius, spin, light) {
   ctx.restore();
 }
 
-// Pulsing ring: "you can tap here"
-function drawMarker(ctx, x, y, radius, time) {
+// Soft light around something: "this one is worth a tap"
+function drawGlow(ctx, x, y, radius, time) {
+  const glow = ctx.createRadialGradient(x, y, radius * 0.95, x, y, radius * 1.35);
+  glow.addColorStop(0, '#ffe9a000');
+  glow.addColorStop(0.15, '#ffe9a080');
+  glow.addColorStop(1, '#ffe9a000');
   ctx.save();
-  for (const offset of [0, 0.5]) {
-    const progress = wrap(time * 0.6 + offset, 1);
-    ctx.globalAlpha = 1 - progress;
-    ctx.strokeStyle = '#ffe36b';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(x, y, radius * (1 + progress * 0.45), 0, TAU);
-    ctx.stroke();
-  }
+  ctx.globalAlpha = 0.8 + 0.15 * Math.sin(time * 0.9);
+  fillCircle(ctx, x, y, radius * 1.35, glow);
   ctx.restore();
 }
 
@@ -730,7 +774,7 @@ const solarScene = {
       drawGlobe(ctx, PLANETS[index], x, y, radius, time * 0.5, { angle: Math.atan2(centerY - y, centerX - x), depth: 0.35 });
       if (index === EARTH_INDEX) {
         drawGlobe(ctx, MOON, x + Math.cos(time) * radius * 1.7, y - Math.sin(time) * radius * 1.7, radius * 0.28, 0, null);
-        drawMarker(ctx, x, y, radius * 2.1, time);
+        drawGlow(ctx, x, y, radius, time);
       }
       const badgeSize = clamp(view.width / 65, 9, 14) * Math.min(1.6, Math.sqrt(camera.zoom));
       const badgeY = y + radius + badgeSize * 1.3;
@@ -772,6 +816,12 @@ const solarScene = {
       }
       drawRocket(ctx, spot.x, spot.y, Math.atan2(ahead.y - behind.y, ahead.x - behind.x), rocketLength, 0.8, time);
     }
+  },
+  // For the mouse cursor: what can be tapped, or dragged
+  touchables() {
+    const { centerX, centerY, sunRadius, planets } = this.layout();
+    // Tapping opens, dragging moves; opening is the more useful hint
+    return [...planets.map(({ x, y, radius }) => ({ x, y, reach: Math.max(radius * 1.3, 26) })), { x: centerX, y: centerY, reach: sunRadius * 1.1 }];
   },
   down(x, y) {
     const { centerX, centerY, planets, sunRadius } = this.layout();
@@ -845,6 +895,9 @@ function createPlanetScene(index) {
         fillCircle(ctx, width / 2 + (dotIndex - 3.5) * dotSize * 2.7, height * 0.9, dotSize * (dotIndex === index ? 1.25 : 0.85), dotIndex <= index ? '#ffd84a' : '#ffffff30');
       }
     },
+    touchables() {
+      return [{ ...closeUpOf(`planet${index}`), reach: closeUpOf(`planet${index}`).radius }];
+    },
     down() {},
     cancel() {},
     up() {
@@ -917,53 +970,27 @@ const earthScene = {
   launchedAt: null,
   lastBeep: null,
   signals: [-10, -10],
-  // Countdown, flight along the earth, one loop around the moon, and on around the earth back to the start
+  // Countdown on the ground, then straight up. Shortly after, the view changes to the inside of the rocket
   rocketAt(time, centerX, centerY, radius) {
-    const [countdownTime, outTime, loopTime, backTime] = [3, 3.5, 3.5, 5];
+    const countdownTime = 3;
     const padAngle = 225 * DEGREE;
-    const loopRadius = 0.4;
     const length = radius * 0.3;
-    const parked = { x: centerX + Math.cos(padAngle) * radius * 0.98, y: centerY - Math.sin(padAngle) * radius * 0.98, heading: -padAngle, length, thrust: 0, countdown: null, flying: false };
-    if (this.launchedAt === null) return parked;
-    const elapsed = time - this.launchedAt;
-    if (elapsed < countdownTime) {
+    const at = (distance) => ({ x: centerX + Math.cos(padAngle) * radius * distance, y: centerY - Math.sin(padAngle) * radius * distance, heading: -padAngle, length });
+    const elapsed = this.launchedAt === null ? Infinity : time - this.launchedAt;
+    const risingTime = elapsed - countdownTime;
+    // Also when somebody left during the countdown and comes back later
+    if (risingTime > 2) return { ...at(0.98), thrust: 0, countdown: null, flying: false, boarding: false };
+    if (risingTime < 0) {
+      const spot = at(0.98);
       const shake = Math.sin(time * 60) * radius * 0.006 * (elapsed / countdownTime);
-      return { ...parked, x: parked.x + shake, thrust: elapsed > 2 ? (elapsed - 2) * 0.6 : 0, countdown: 3 - Math.floor(elapsed), flying: true };
+      return { ...spot, x: spot.x + shake, thrust: elapsed > 2 ? (elapsed - 2) * 0.6 : 0, countdown: 3 - Math.floor(elapsed), flying: true, boarding: false };
     }
-    const flightTime = elapsed - countdownTime;
-    if (flightTime > outTime + loopTime + backTime) return parked;
-
-    const moonAngleAt = (flight) => 0.5 + (this.launchedAt + countdownTime + flight) * 0.12;
-    const outTurn = shortestTurn(padAngle, moonAngleAt(outTime));
-    const turnDirection = outTurn < 0 ? -1 : 1;
-    const loopDistance = 1.65 - loopRadius;
-    const positionAt = (flight) => {
-      const inOrbit = (angle, distance) => ({ x: centerX + Math.cos(angle) * distance * radius, y: centerY - Math.sin(angle) * distance * radius });
-      if (flight < outTime) {
-        const progress = Math.max(0, flight / outTime);
-        return inOrbit(padAngle + outTurn * progress ** 1.6, 0.98 + (loopDistance - 0.98) * (1 - (1 - progress) ** 3));
-      }
-      const moonAngle = moonAngleAt(Math.min(flight, outTime + loopTime));
-      if (flight < outTime + loopTime) {
-        // Starts and ends between earth and moon, turning so that the flight direction stays smooth
-        const moonSpot = inOrbit(moonAngle, 1.65);
-        const loopAngle = moonAngle + Math.PI - turnDirection * ((flight - outTime) / loopTime) * TAU;
-        return { x: moonSpot.x + Math.cos(loopAngle) * loopRadius * radius, y: moonSpot.y - Math.sin(loopAngle) * loopRadius * radius };
-      }
-      const progress = Math.min(1, (flight - outTime - loopTime) / backTime);
-      const backTurn = turnDirection > 0 ? wrap(padAngle - moonAngle, TAU) : -wrap(moonAngle - padAngle, TAU);
-      return inOrbit(moonAngle + backTurn * (1 - (1 - progress) ** 1.6), 0.98 + (loopDistance - 0.98) * (1 - progress ** 3));
-    };
-    const spot = positionAt(flightTime);
-    const behind = positionAt(flightTime - 0.05);
-    const ahead = positionAt(flightTime + 0.05);
-    // Lands backwards: turns the nose away from the earth at the end
-    const landing = clamp((flightTime - outTime - loopTime - backTime + 1.3) / 1);
-    const flightHeading = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
-    return { ...spot, heading: flightHeading + shortestTurn(flightHeading, -padAngle) * landing, length, thrust: 1 - landing * 0.5, countdown: null, flying: true };
+    return { ...at(0.98 + 0.22 * risingTime ** 2), thrust: 1, countdown: null, flying: true, boarding: risingTime > 1.2 };
   },
   locate(sceneName) {
-    const { topics, moon } = this.layout(clock);
+    const { topics, moon, rocket } = this.layout(clock);
+    // The round window of the rocket
+    if (sceneName === 'flight') return { x: rocket.x + Math.cos(rocket.heading) * rocket.length * 0.54, y: rocket.y + Math.sin(rocket.heading) * rocket.length * 0.54, radius: rocket.length * 0.12 };
     return topics.find((topic) => topic.views.some((topicView) => topicView.name === sceneName)) ?? moon;
   },
   draw(ctx, time) {
@@ -1000,17 +1027,28 @@ const earthScene = {
     drawSatellites(false);
     drawGlobe(ctx, PLANETS[EARTH_INDEX], centerX, centerY, radius, time * 0.2, { angle: Math.PI, depth: 0.5, color: '#080b2c66' });
     drawGlobe(ctx, MOON, moon.x, moon.y, moon.radius, 0, { angle: Math.PI, depth: 0.4 });
-    drawMarker(ctx, moon.x, moon.y, moon.radius * 1.2, time + 0.4);
+    drawGlow(ctx, moon.x, moon.y, moon.radius, time);
     if (rocket.countdown === null) drawLabel(ctx, planetNames[EARTH_INDEX], centerX, centerY, radius * 0.18);
     drawSatellites(true);
     drawRocket(ctx, rocket.x, rocket.y, rocket.heading, rocket.length, rocket.thrust, time);
     if (rocket.countdown !== null) drawLabel(ctx, String(rocket.countdown), centerX, centerY, radius * 0.75);
+    if (rocket.boarding && !leavingName) goTo('flight', 'in');
 
     for (const topic of topics) {
       fillCircle(ctx, topic.x, topic.y, topic.radius, '#ffffff');
       drawEmoji(ctx, topic.icon, topic.x, topic.y, topic.radius * 1.25);
       drawLabel(ctx, topic.labels[language], topic.x, topic.y - topic.radius * 1.4, topic.radius * 0.52);
     }
+  },
+  // For the mouse cursor: what can be tapped, or dragged
+  touchables() {
+    const { topics, moon, satellites, rocket } = this.layout(clock);
+    return [
+      ...topics.map(({ x, y, radius }) => ({ x, y, reach: radius * 1.15 })),
+      { x: moon.x, y: moon.y, reach: moon.radius * 1.3 },
+      { x: rocket.x + Math.cos(rocket.heading) * rocket.length * 0.5, y: rocket.y + Math.sin(rocket.heading) * rocket.length * 0.5, reach: Math.max(rocket.length * 0.7, 30) },
+      ...satellites.map(({ x, y, size }) => ({ x, y, reach: Math.max(size, 24) })),
+    ];
   },
   down(x, y) {
     const { topics, moon, satellites, rocket } = this.layout(clock);
@@ -1387,6 +1425,11 @@ const seasonsScene = {
     });
     ctx.restore();
   },
+  // For the mouse cursor: what can be tapped, or dragged
+  touchables() {
+    const { icons, iconRadius, earth } = this.layout();
+    return [...icons.map(({ x, y }) => ({ x, y, reach: iconRadius * 1.25 })), { x: earth.x, y: earth.y, reach: earth.radius * 1.2, drag: true }];
+  },
   down(x, y) {
     const { space, earth, icons, iconRadius } = this.layout();
     if (x > space.x + space.width || y > space.y + space.height) return;
@@ -1537,6 +1580,11 @@ const moonScene = {
       drawHouse(ctx, ground.x + ground.width * 0.76, ground.y + ground.height * 0.89, size * 0.18, 0, true);
       drawEmoji(ctx, '🦉', ground.x + ground.width * 0.3, ground.y + ground.height * 0.87, size * 0.12);
     });
+  },
+  // For the mouse cursor: what can be tapped, or dragged
+  touchables() {
+    const { icons, iconRadius, moonX, moonY, moonRadius } = this.layout();
+    return [{ x: moonX, y: moonY, reach: moonRadius * 1.2, drag: true }, ...icons.map(({ x, y }) => ({ x, y, reach: iconRadius * 1.4 }))];
   },
   down(x, y) {
     const { space, centerX, centerY, icons, iconRadius, moonRadius, moonX, moonY } = this.layout();
@@ -1862,6 +1910,15 @@ const weatherScene = {
       drawEmoji(ctx, icon.icon, icon.x, icon.y, iconRadius * 1.25);
     });
   },
+  // For the mouse cursor: what can be tapped, or dragged
+  touchables() {
+    const { icons, iconRadius, sun, cloud } = this.layout();
+    return [
+      ...icons.map(({ x, y }) => ({ x, y, reach: iconRadius * 1.25 })),
+      { x: sun.x, y: sun.y, reach: sun.radius * 1.4 },
+      { x: cloud.x, y: cloud.y, reach: cloud.amount > 0.2 ? cloud.radius * 1.2 : 0 },
+    ];
+  },
   down(x, y) {
     const { icons, iconRadius, sun, cloud } = this.layout();
     const icon = icons.find((candidate) => Math.hypot(candidate.x - x, candidate.y - y) < iconRadius * 1.25);
@@ -2070,6 +2127,15 @@ const dayScene = {
       }
     });
   },
+  // For the mouse cursor: what can be tapped, or dragged
+  touchables() {
+    const { icons, iconRadius, clock: clockFace, centerX, centerY, earthRadius } = this.layout();
+    return [
+      ...icons.map(({ x, y }) => ({ x, y, reach: iconRadius * 1.4 })),
+      { x: clockFace.x, y: clockFace.y, reach: clockFace.radius * 1.1, drag: true },
+      { x: centerX, y: centerY, reach: earthRadius * 1.25, drag: true },
+    ];
+  },
   down(x, y) {
     const { space, centerX, centerY, icons, iconRadius, clock } = this.layout();
     if (x > space.x + space.width || y > space.y + space.height) return;
@@ -2266,6 +2332,14 @@ const yearScene = {
         ctx.restore();
       }
     });
+  },
+  // For the mouse cursor: what can be tapped, or dragged
+  touchables() {
+    const { icons, iconRadius, centerX, centerY, orbitX, orbitY } = this.layout();
+    return [
+      ...icons.map(({ x, y }) => ({ x, y, reach: iconRadius * 1.25 })),
+      { x: centerX + Math.cos(this.dial.angle) * orbitX, y: centerY - Math.sin(this.dial.angle) * orbitY, reach: orbitY * 0.34, drag: true },
+    ];
   },
   down(x, y) {
     const { space, centerX, centerY, orbitX, orbitY, icons, iconRadius } = this.layout();
@@ -2547,6 +2621,11 @@ const lifeScene = {
     }
 
     drawPictureRing(ctx, ring, icons, iconRadius, this.dial.angle, time);
+  },
+  // For the mouse cursor: what can be tapped, or dragged
+  touchables() {
+    const { ring, icons, iconRadius } = this.layout();
+    return [...icons.map(({ x, y }) => ({ x, y, reach: iconRadius * 1.25 })), { x: ring.x, y: ring.y, reach: ring.radius + iconRadius * 1.35, drag: true }];
   },
   down(x, y) {
     const { ring, icons, iconRadius } = this.layout();
@@ -2948,6 +3027,15 @@ const animalsScene = {
       drawEmoji(ctx, choice.icon, choice.x, choice.y, choiceRadius * 1.25);
     }
   },
+  // For the mouse cursor: what can be tapped, or dragged
+  touchables() {
+    const { ring, icons, iconRadius, choices, choiceRadius } = this.layout();
+    return [
+      ...choices.map(({ x, y }) => ({ x, y, reach: choiceRadius * 1.2 })),
+      ...icons.map(({ x, y }) => ({ x, y, reach: iconRadius * 1.25 })),
+      { x: ring.x, y: ring.y, reach: ring.radius + iconRadius * 1.35, drag: true },
+    ];
+  },
   down(x, y) {
     const { ring, icons, iconRadius, choices, choiceRadius } = this.layout();
     const choice = choices.find((candidate) => Math.hypot(candidate.x - x, candidate.y - y) < choiceRadius * 1.2);
@@ -2980,9 +3068,310 @@ const animalsScene = {
   },
 };
 
+// ---------------------------------------------------------------- scene: flying the rocket, seen from behind
+
+// All stops on one line, ordered by their distance to the sun. position 1 apart = one planet further
+const FLIGHT_STOPS = PLANETS.map((body, index) => ({ name: `planet${index}`, body, position: index, label: planetNames[index], relativeSize: body.size / 4.6 }));
+FLIGHT_STOPS.splice(EARTH_INDEX + 1, 0, { name: 'moon', body: MOON, position: EARTH_INDEX + 0.5, label: null, relativeSize: 0.3 });
+// How far in front of a stop the rocket waits
+const FLIGHT_WAIT = 0.3;
+
+const flightScene = {
+  parent: `planet${EARTH_INDEX}`,
+  parentIcon: '🌍',
+  position: EARTH_INDEX,
+  // 1 = away from the sun, -1 = towards it
+  direction: 1,
+  destination: null,
+  trip: null,
+  turn: null,
+  speed: 0,
+  starTravel: 0,
+  look: { x: 0, y: 0 },
+  touch: null,
+  // How far each stop has moved out of the way: 0 = straight ahead, 1 = passes beside the window
+  aside: FLIGHT_STOPS.map(() => 1),
+  // 1 = lies behind the destination and is moved out of its shadow, so it can be seen in the background
+  beyond: FLIGHT_STOPS.map(() => 0),
+  // Follows direction smoothly, for the light on the planets
+  facing: 1,
+  rocketSide: 0,
+  queued: null,
+  enter() {
+    Object.assign(this, { position: EARTH_INDEX + 0.02, direction: 1, destination: null, trip: null, turn: null, speed: 0, touch: null, facing: 1, rocketSide: 0, queued: null });
+    this.beyond.fill(0);
+    this.look = { x: 0, y: 0 };
+    this.aside.fill(1);
+    this.flyTo(FLIGHT_STOPS.findIndex((stop) => stop.name === 'moon'));
+  },
+  flyTo(stopIndex) {
+    if (this.turn) {
+      // Finishes the turn first
+      this.queued = stopIndex;
+      return;
+    }
+    if (stopIndex === this.destination) return;
+    const stop = FLIGHT_STOPS[stopIndex];
+    const newDirection = stop.position > this.position ? 1 : -1;
+    // Too close to stop in front of it, or behind us: turn around first
+    const ahead = (stop.position - this.position) * this.direction;
+    this.destination = stopIndex;
+    this.trip = null;
+    playRocketRoar();
+    if (ahead > FLIGHT_WAIT) this.startTrip();
+    else this.turn = { progress: 0, swapped: false, swing: false, newDirection: ahead > 0 ? -this.direction : newDirection };
+  },
+  startTrip() {
+    const to = FLIGHT_STOPS[this.destination].position - this.direction * FLIGHT_WAIT;
+    this.trip = { from: this.position, to, elapsed: 0, duration: Math.min(3 + Math.abs(to - this.position), 8.5) };
+  },
+  layout() {
+    const { width, height } = view;
+    const portrait = height >= width;
+    const buttonRadius = clamp(Math.min(width, height) * 0.062, 23, 40);
+    const rows = portrait ? 2 : 1;
+    const dashHeight = buttonRadius * (3.3 * rows + 0.8);
+    const windowHeight = height - dashHeight;
+    const spacing = Math.min(buttonRadius * 2.7, (width - 24) / (portrait ? 5 : FLIGHT_STOPS.length));
+    const buttons = FLIGHT_STOPS.map((stop, index) => {
+      const row = portrait && index >= 5 ? 1 : 0;
+      const [inRow, rowLength] = portrait ? (row === 0 ? [index, 5] : [index - 5, FLIGHT_STOPS.length - 5]) : [index, FLIGHT_STOPS.length];
+      return { x: width / 2 + (inRow - (rowLength - 1) / 2) * spacing, y: windowHeight + buttonRadius * (1.65 + row * 3.3) };
+    });
+    const size = Math.min(width, windowHeight);
+    const centerX = width / 2;
+    const centerY = windowHeight * 0.42;
+    const baseRadiusOf = (stop) => size * (0.15 + 0.15 * stop.relativeSize) * (stop.body.ring ? 0.8 : 1);
+    const goal = this.destination === null ? null : FLIGHT_STOPS[this.destination];
+    // Everything in front of us. Closer = bigger and further from the middle
+    const visible = FLIGHT_STOPS.map((stop, index) => {
+      const distance = (stop.position - this.position) * this.direction;
+      const scale = FLIGHT_WAIT / Math.max(distance, 0.01);
+      const radius = baseRadiusOf(stop) * scale;
+      const side = index % 2 === 0 ? -1 : 1;
+      let away = this.aside[index] * radius * 2.4;
+      let above = this.aside[index] * radius * 0.4;
+      if (goal && this.beyond[index] > 0) {
+        const goalRadius = baseRadiusOf(goal) * (goal.body.ring ? 1.9 : 1.3);
+        const rank = Math.abs(index - this.destination);
+        away += this.beyond[index] * Math.max(0, goalRadius + radius - away);
+        above += this.beyond[index] * baseRadiusOf(goal) * Math.min(0.35 * (rank - 1) + 0.15, 1.1);
+      }
+      return { stop, index, distance, x: centerX + this.look.x + side * away, y: centerY + this.look.y - above, radius };
+    }).filter((spot) => spot.distance > 0.045).sort((first, second) => second.distance - first.distance);
+    const sun = {
+      x: centerX + this.look.x - Math.min(width * 0.3, size * 0.5), y: centerY + this.look.y - windowHeight * 0.24,
+      radius: size * clamp(0.3 / (this.position + 1.3), 0.018, 0.16),
+    };
+    return { width, height, portrait, buttonRadius, dashHeight, windowHeight, buttons, size, centerX, centerY, visible, sun };
+  },
+  arrived() {
+    return this.destination !== null && !this.trip && !this.turn;
+  },
+  locate(sceneName) {
+    const { visible, centerX, centerY, size } = this.layout();
+    return visible.find((spot) => spot.stop.name === sceneName) ?? { x: centerX, y: centerY, radius: size * 0.2 };
+  },
+  draw(ctx, time, deltaSeconds) {
+    if (!leavingName) {
+      const positionBefore = this.position;
+      if (this.turn) {
+        this.turn.progress += deltaSeconds / (this.turn.swing ? 2 : 1.4);
+        if (this.turn.progress >= 0.5 && !this.turn.swapped) {
+          // Halfway nobody sees where we are: back off far enough for a proper approach
+          this.turn.swapped = true;
+          this.direction = this.turn.newDirection;
+          const { position } = FLIGHT_STOPS[this.destination];
+          const distance = this.turn.swing ? FLIGHT_WAIT : Math.max(Math.abs(position - this.position), 1.2);
+          this.position = position - this.direction * distance;
+          this.aside.fill(1);
+          this.aside[this.destination] = 0;
+          FLIGHT_STOPS.forEach((stop, index) => {
+            this.beyond[index] = (stop.position - position) * this.direction > 0 ? 1 : 0;
+          });
+        }
+        if (this.turn.progress >= 1) {
+          const { swing } = this.turn;
+          this.turn = null;
+          if (!swing) this.startTrip();
+          if (this.queued !== null) {
+            const next = this.queued;
+            this.queued = null;
+            this.flyTo(next);
+          }
+        }
+        this.speed = 0;
+      } else if (this.trip) {
+        this.trip.elapsed += deltaSeconds;
+        const linear = clamp(this.trip.elapsed / this.trip.duration);
+        this.position = this.trip.from + (this.trip.to - this.trip.from) * linear * linear * (3 - 2 * linear);
+        this.speed = deltaSeconds > 0 ? Math.abs(this.position - positionBefore) / deltaSeconds : this.speed;
+        if (linear === 1) {
+          this.trip = null;
+          this.speed = 0;
+          playPop(520, 780, 0.2);
+          playPop(780, 1180, 0.4);
+          // Coming from the inside, swing around to look back: neighbours and the sun are in the background then
+          if (this.direction > 0) this.turn = { progress: 0, swapped: false, swing: true, newDirection: -1 };
+        }
+      }
+      const goalPosition = this.destination === null ? this.position : FLIGHT_STOPS[this.destination].position;
+      FLIGHT_STOPS.forEach((stop, index) => {
+        const ease = Math.min(1, deltaSeconds * 2.2);
+        this.aside[index] += ((index === this.destination ? 0 : 1) - this.aside[index]) * ease;
+        this.beyond[index] += (((stop.position - goalPosition) * this.direction > 0 ? 1 : 0) - this.beyond[index]) * ease;
+      });
+      this.facing += (this.direction - this.facing) * Math.min(1, deltaSeconds * 3);
+      // Beside the planet after arriving, in the middle while flying
+      this.rocketSide += ((this.trip || (this.turn && !this.turn.swing) ? 0 : 1) - this.rocketSide) * Math.min(1, deltaSeconds * 1.8);
+      if (!this.touch) {
+        this.look.x -= this.look.x * Math.min(1, deltaSeconds * 3);
+        this.look.y -= this.look.y * Math.min(1, deltaSeconds * 3);
+      }
+      this.starTravel += deltaSeconds * (0.02 + this.speed * 0.55);
+    }
+
+    const { width, height, buttonRadius, windowHeight, buttons, size, centerX, centerY, visible, sun } = this.layout();
+    // Turning slides the old view out on one side and the new one in from the other
+    let turnShift = 0;
+    if (this.turn) turnShift = this.turn.progress < 0.5 ? -((this.turn.progress * 2) ** 2) * width * 1.3 : (2 - this.turn.progress * 2) ** 2 * width * 1.3;
+    const swinging = this.turn?.swing ?? false;
+
+    ctx.fillStyle = '#0b1035';
+    ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, width, windowHeight);
+    ctx.clip();
+
+    // Stars rush by; the faster, the longer their trails
+    const reach = Math.max(width, windowHeight) * 0.5;
+    ctx.lineCap = 'round';
+    for (const star of STARS) {
+      const depth = 0.04 + 0.96 * wrap(star.phase / TAU - this.starTravel, 1);
+      const trailDepth = depth + 0.004 + this.speed * 0.05;
+      const starX = (star.x - 0.5) * 2 * reach;
+      const starY = (star.y - 0.5) * 2 * reach;
+      const shiftX = centerX + this.look.x * 0.5 + turnShift * 0.7;
+      const shiftY = centerY + this.look.y * 0.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = clamp((1 - depth) * 4) * 0.9;
+      ctx.lineWidth = star.size * (1.6 - depth);
+      ctx.beginPath();
+      ctx.moveTo(shiftX + starX / depth, shiftY + starY / depth);
+      ctx.lineTo(shiftX + starX / trailDepth, shiftY + starY / trailDepth);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // Flying inwards, the sun waits at the end of the way
+    if (this.direction < 0) drawSun(ctx, sun.x + turnShift, sun.y, sun.radius, time, sun.radius > size * 0.03);
+
+    for (const { stop, index, x, y, radius } of visible) {
+      // Outwards the sun shines from behind us, inwards from the background. While swinging around, the goal stays in place
+      const spotX = x + (swinging && index === this.destination ? 0 : turnShift);
+      drawGlobe(ctx, stop.body, spotX, y, radius, time * 0.15, { angle: Math.atan2(sun.y - y, sun.x - x), depth: 0.42 + 0.28 * this.facing, color: '#080b2c80' });
+    }
+
+    // Rocks between Mars and Jupiter
+    const rocks = clamp(1 - Math.abs(this.position - 3.45) / 0.35) * clamp(this.speed * 4);
+    if (rocks > 0) {
+      ctx.globalAlpha = rocks;
+      for (const flake of FLAKES.slice(0, 26)) {
+        const depth = 0.08 + 0.92 * wrap(flake.y - this.starTravel * 1.4 * flake.speed, 1);
+        const direction = flake.phase;
+        // Never right in the middle, they fly around the window
+        const away = reach * (0.22 + flake.x * 0.5);
+        const rockSize = (size * 0.012 * flake.size) / depth;
+        ctx.save();
+        ctx.translate(centerX + (Math.cos(direction) * away) / depth, centerY + (Math.sin(direction) * away) / depth);
+        ctx.rotate(time * flake.speed + flake.phase);
+        ctx.fillStyle = '#8f8478';
+        ctx.beginPath();
+        for (const [cornerAngle, cornerReach] of [[0, 1], [0.9, 0.8], [1.8, 1.1], [2.9, 0.85], [3.9, 1.05], [5.1, 0.8]]) ctx.lineTo(Math.cos(cornerAngle) * cornerReach * rockSize, Math.sin(cornerAngle) * cornerReach * rockSize);
+        ctx.fill();
+        fillCircle(ctx, rockSize * 0.2, -rockSize * 0.1, rockSize * 0.25, '#6f665c');
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const destinationSpot = visible.find((spot) => spot.index === this.destination);
+    if (destinationSpot && (this.arrived() || swinging)) {
+      drawGlow(ctx, destinationSpot.x, destinationSpot.y, destinationSpot.radius, time);
+      if (destinationSpot.stop.label) drawLabel(ctx, destinationSpot.stop.label, destinationSpot.x, destinationSpot.y + destinationSpot.radius + size * 0.085, size * 0.075);
+    }
+
+    // Our rocket, seen from behind: leans into turns, parks beside the planet
+    const rocketLength = size * 0.27;
+    const lean = this.turn && !swinging ? Math.sin(this.turn.progress * Math.PI) * 0.9 : 0;
+    const swingLean = swinging ? Math.sin(this.turn.progress * Math.PI) * 0.5 : 0;
+    const wobble = Math.sin(time * 1.7) * 0.03;
+    const rocketX = centerX + this.look.x * 0.25 + this.rocketSide * Math.min(size * 0.36, width / 2 - rocketLength * 0.4) + lean * size * 0.1 + Math.sin(time * 1.1) * size * 0.008;
+    const rocketY = windowHeight - size * 0.075 + Math.sin(time * 1.4) * size * 0.008;
+    const rocketHeading = -Math.PI / 2 + lean + swingLean - this.rocketSide * 0.38 + wobble;
+    // Always a small flame, a big one while flying
+    drawRocket(ctx, rocketX, rocketY, rocketHeading, rocketLength, this.trip ? clamp(0.35 + this.speed) : this.turn ? 0.4 : 0.12, time);
+    ctx.restore();
+
+    const frame = clamp(size * 0.035, 10, 26);
+    const corner = size * 0.16;
+    // Dashboard: one button per stop, with little lamps that blink faster while flying
+    ctx.fillStyle = '#39457f';
+    ctx.beginPath();
+    ctx.roundRect(frame * 0.4, windowHeight, width - frame * 0.8, height - windowHeight + corner, buttonRadius * 0.7);
+    ctx.fill();
+    const lampCount = Math.floor(width / 34);
+    for (let lamp = 0; lamp < lampCount; lamp++) {
+      const lit = Math.sin(time * (this.arrived() ? 1.5 : 7) + lamp * 1.9) > 0.2;
+      fillCircle(ctx, ((lamp + 0.5) / lampCount) * width, windowHeight + buttonRadius * 0.27, buttonRadius * 0.09, lit ? ['#ff6f91', '#ffd84a', '#6fe08a'][lamp % 3] : '#222b58');
+    }
+    buttons.forEach((button, index) => {
+      const { body, label } = FLIGHT_STOPS[index];
+      fillCircle(ctx, button.x, button.y, buttonRadius * (index === this.destination ? 1.08 : 1), index === this.destination ? '#ffe36b' : '#1a2150');
+      drawGlobe(ctx, body, button.x, button.y, buttonRadius * (body.ring ? 0.42 : 0.52 + 0.2 * FLIGHT_STOPS[index].relativeSize), time * 0.3, null);
+      if (label) drawLabel(ctx, label, button.x, button.y + buttonRadius * 1.38, buttonRadius * 0.44);
+    });
+  },
+  // For the mouse cursor: what can be tapped, or dragged
+  touchables() {
+    const { buttons, buttonRadius, visible } = this.layout();
+    const spot = this.arrived() ? visible.find((candidate) => candidate.index === this.destination) : null;
+    return [...buttons.map(({ x, y }) => ({ x, y, reach: buttonRadius * 1.2 })), ...(spot ? [{ x: spot.x, y: spot.y, reach: spot.radius * 1.2 }] : [])];
+  },
+  down(x, y) {
+    const { buttons, buttonRadius, windowHeight, visible } = this.layout();
+    const button = buttons.findIndex((candidate) => Math.hypot(candidate.x - x, candidate.y - y) < buttonRadius * 1.2);
+    const spot = visible.find((candidate) => candidate.index === this.destination);
+    const onDestination = this.arrived() && spot && Math.hypot(spot.x - x, spot.y - y) < Math.max(spot.radius * 1.2, 44);
+    this.touch = { startX: x, startY: y, x, y, moved: false, button: button >= 0 ? button : null, open: onDestination ? spot.stop.name : null, inWindow: y < windowHeight };
+  },
+  move(x, y) {
+    const { touch, look } = this;
+    if (!touch || !touch.inWindow) return;
+    if (!touch.moved && Math.hypot(x - touch.startX, y - touch.startY) < 10) return;
+    // Look around by dragging; swings back afterwards
+    touch.moved = true;
+    look.x = clamp(look.x + x - touch.x, -view.width * 0.4, view.width * 0.4);
+    look.y = clamp(look.y + y - touch.y, -view.height * 0.25, view.height * 0.25);
+    touch.x = x;
+    touch.y = y;
+  },
+  up() {
+    const { touch } = this;
+    this.touch = null;
+    if (!touch || touch.moved) return;
+    if (touch.button !== null) this.flyTo(touch.button);
+    else if (touch.open) goTo(touch.open, 'in');
+  },
+  cancel() {
+    this.touch = null;
+  },
+};
+
 // ---------------------------------------------------------------- navigation
 
-const SCENES = { solar: solarScene, seasons: seasonsScene, moon: moonScene, weather: weatherScene, day: dayScene, year: yearScene, life: lifeScene, animals: animalsScene };
+const SCENES = { solar: solarScene, seasons: seasonsScene, moon: moonScene, weather: weatherScene, day: dayScene, year: yearScene, life: lifeScene, animals: animalsScene, flight: flightScene };
 PLANETS.forEach((_, index) => {
   SCENES[`planet${index}`] = index === EARTH_INDEX ? earthScene : createPlanetScene(index);
 });
@@ -2993,17 +3382,58 @@ const backIcon = document.getElementById('backIcon');
 const tabs = document.getElementById('tabs');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-let [frontCanvas, backCanvas] = document.querySelectorAll('canvas');
+let [frontCanvas, backCanvas] = document.querySelectorAll('#stage canvas');
 let currentName = 'solar';
 let leavingName = null;
 let clock = 0;
+
+// ---------------------------------------------------------------- mouse cursor
+
+// A big astronaut's glove: points, lights up over things to tap, opens over things to drag, and closes to hold them
+const CURSORS = (() => {
+  const glove = (fingers, color) => {
+    const thumb = '<rect x="4" y="26" width="10" height="20" rx="5" transform="rotate(-38 9 36)"/>';
+    const palm = '<rect x="13" y="26" width="31" height="22" rx="9"/>';
+    const shapes = thumb + fingers.map(([x, y, height]) => `<rect x="${x}" y="${y}" width="9" height="${height}" rx="4.5"/>`).join('') + palm;
+    // Dark outline around everything first, then each finger with a thin line of its own
+    return `<g fill="#22264a" stroke="#22264a" stroke-width="5">${shapes}<rect x="16" y="45" width="25" height="9" rx="3"/></g>`
+      + `<g fill="${color}" stroke="#a9b3d0" stroke-width="1">${shapes}</g><rect x="14.5" y="27" width="28" height="19" rx="8" fill="${color}"/><rect x="16" y="45" width="25" height="9" rx="3" fill="#ff8a2b"/>`;
+  };
+  // The hand sits at 6/10 in the picture, which leaves room for the rays
+  const cursor = (picture, x, y, fallback) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="68" height="68" viewBox="0 0 68 68"><g transform="translate(6 10)">${picture}</g></svg>`)}") ${x + 6} ${y + 10}, ${fallback}`;
+  const pointing = [[14, 4, 32], [22, 20, 16], [29.5, 21, 15], [36, 23, 14]];
+  const rayLines = '<path d="M18.500-2V-7M27 1 31-3M10 1 6-3M29 9H34M8 9H3" fill="none" stroke-linecap="round"';
+  const rays = `${rayLines} stroke="#22264a" stroke-width="5.500"/>${rayLines} stroke="#ffd84a" stroke-width="3"/>`;
+  return {
+    point: cursor(glove(pointing, '#ffffff'), 18, 4, 'default'),
+    tap: cursor(rays + glove(pointing, '#ffe680'), 18, 4, 'pointer'),
+    drag: cursor(glove([[12.5, 9, 28], [20.5, 4, 32], [28.5, 6, 30], [36, 12, 24]], '#ffe680'), 28, 30, 'grab'),
+    dragging: cursor(glove([[13, 19, 16], [21, 17, 18], [29, 18, 17], [36, 21, 15]], '#ffe680'), 28, 30, 'grabbing'),
+  };
+})();
+document.documentElement.style.setProperty('--cursor-tap', CURSORS.tap);
+document.documentElement.style.cursor = CURSORS.point;
+
+// Checked on every frame, because things move below a resting mouse
+const mouse = { present: false, x: 0, y: 0, pressed: false, shown: '' };
+function updateCursor() {
+  if (!mouse.present) return;
+  const spot = leavingName ? null : SCENES[currentName].touchables().find((candidate) => Math.hypot(candidate.x - mouse.x, candidate.y - mouse.y) < candidate.reach);
+  let kind = 'point';
+  if (spot) kind = spot.drag ? 'drag' : 'tap';
+  // Keeps holding, also when the mouse is faster than the thing it drags
+  if (mouse.pressed && (kind === 'drag' || mouse.shown === 'dragging')) kind = 'dragging';
+  if (kind === mouse.shown) return;
+  mouse.shown = kind;
+  stage.style.cursor = CURSORS[kind];
+}
 
 function updateButtons() {
   const scene = SCENES[currentName];
   buttons.back.hidden = !scene.parent;
   // Takes the free corner in the outermost view. iPhones do not support it, there the button stays away
   buttons.fullscreen.hidden = Boolean(scene.parent) || !document.fullscreenEnabled;
-  backIcon.textContent = scene.parentIcon ?? '';
+  backIcon.replaceChildren(...(scene.parentIcon ? [createEmojiIcon(scene.parentIcon)] : []));
   buttons.previous.hidden = buttons.next.hidden = scene.planetIndex === undefined;
   buttons.play.hidden = !scene.dial;
   const views = TOPICS.find((topic) => topic.views.some((topicView) => topicView.name === currentName))?.views ?? [];
@@ -3011,8 +3441,7 @@ function updateButtons() {
   const currentIndex = views.findIndex((topicView) => topicView.name === currentName);
   tabs.replaceChildren(...views.map((topicView, index) => {
     const tab = document.createElement('button');
-    const icon = document.createElement('span');
-    icon.textContent = topicView.icon;
+    const icon = createEmojiIcon(topicView.icon);
     const label = document.createElement('small');
     label.textContent = topicView.labels[language];
     tab.replaceChildren(icon, label);
@@ -3135,6 +3564,10 @@ function goToNeighbour(step) {
   goTo(`planet${index}`, step > 0 ? 'next' : 'previous');
 }
 
+buttons.sound.replaceChildren(createEmojiIcon('🔊'));
+buttons.camera.replaceChildren(createEmojiIcon('🎥'));
+buttons.temperature.replaceChildren(createEmojiIcon('🌡️'));
+
 function showFullscreenState() {
   const arrows = document.fullscreenElement ? 'M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6' : 'M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6';
   buttons.fullscreen.innerHTML = `<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="${arrows}"/></svg>`;
@@ -3165,9 +3598,18 @@ buttons.temperature.addEventListener('click', () => {
 buttons.camera.addEventListener('click', () => SCENES[currentName].toggleCamera());
 buttons.sound.addEventListener('click', () => {
   soundEnabled = !soundEnabled;
-  buttons.sound.textContent = soundEnabled ? '🔊' : '🔇';
+  buttons.sound.replaceChildren(createEmojiIcon(soundEnabled ? '🔊' : '🔇'));
   playPop(500, 900);
 });
+
+for (const eventName of ['pointerdown', 'pointermove', 'pointerup']) {
+  window.addEventListener(eventName, (event) => {
+    mouse.present = event.pointerType === 'mouse';
+    mouse.x = event.clientX;
+    mouse.y = event.clientY;
+    mouse.pressed = event.buttons > 0;
+  }, { capture: true });
+}
 
 // Capture phase: unlocks before the tap itself wants to make a sound
 for (const eventName of ['pointerup', 'click']) window.addEventListener(eventName, unlockAudio, { capture: true });
@@ -3277,6 +3719,8 @@ function renderFrame(timestamp) {
     }
     frontCanvas.style.transform = Math.abs(pinch.scale - 1) < 0.002 ? 'none' : `translate(${pinch.x}px, ${pinch.y}px) scale(${pinch.scale})`;
   }
+
+  updateCursor();
 
   const playing = SCENES[currentName].dial?.playing ?? false;
   if (playing !== shownPlayState) {
