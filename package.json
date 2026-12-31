@@ -1,0 +1,7 @@
+{
+  "name": "how-things-work",
+  "private": true,
+  "scripts": {
+    "deploy": "rm -rf dist && mkdir dist && cp index.html main.js dist && npx wrangler pages deploy dist --project-name how-things-work --branch main"
+  }
+}
