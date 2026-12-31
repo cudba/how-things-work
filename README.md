@@ -19,7 +19,7 @@ Start at the solar system, zoom in to a planet, and from Earth on to day and nig
 
 | Where | What |
 | --- | --- |
-| Solar system | Eight planets that move together, each with a close-up |
+| Solar system | Eight planets that move together, with their big moons and a close-up each |
 | Earth | Satellites, and a rocket to launch |
 | Rocket | Fly it to the moon and on to any planet |
 | Moon | Why the moon changes its shape |
@@ -56,7 +56,7 @@ Everything is drawn on a canvas in `main.js`, in plain JavaScript without librar
 - **A view** is an object with `layout`, `draw`, `down`, `move` and `up`, for example `weatherScene`. `createDial` handles time that goes in circles: playing, dragging, and flying to a step.
 - **Add a view:** write the object, add it to `SCENES`, and add a line to a topic in `TOPICS`. It then gets its tab by itself.
 - **Add a topic:** add an entry to `TOPICS`. It then gets its button on Earth.
-- **Add a language:** add it to `PLANET_NAMES`, and to all `labels` in `TOPICS`.
+- **Add a language:** add it to `PLANET_NAMES` and `MOON_NAMES`, and to all `labels` in `TOPICS`.
 
 ## License
 
