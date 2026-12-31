@@ -31,7 +31,7 @@ Names follow the language of the browser: English, German, French, Italian, Roma
 ## Controls
 
 - **Tap** a planet, a topic or a small picture to go there
-- **Drag** planets, the earth, the moon, the clock or a ring of pictures to move time
+- **Drag** planets, the earth, the moon or the clock to move time; in the weather and plants views, swipe sideways
 - **Pinch or scroll** to zoom, all the way into the next world and back out
 - **Fullscreen:** the button in the solar system. On an iPhone: Share → *Add to Home Screen*
 

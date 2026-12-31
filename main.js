@@ -2812,32 +2812,6 @@ const yearScene = {
 
 // ---------------------------------------------------------------- scene: circle of life
 
-// Pictures in a circle, clockwise from the top, with a hand pointing at the current one
-function drawPictureRing(ctx, ring, icons, iconRadius, angle) {
-  fillCircle(ctx, ring.x, ring.y, ring.radius + iconRadius * 1.35, '#ffffff70');
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = iconRadius * 0.3;
-  ctx.beginPath();
-  ctx.arc(ring.x, ring.y, ring.radius, 0, TAU);
-  ctx.stroke();
-  const current = Math.round((angle / TAU) * icons.length) % icons.length;
-  icons.forEach((icon, index) => {
-    fillCircle(ctx, icon.x, icon.y, iconRadius * (index === current ? 1.15 : 0.95), index === current ? '#ffe36b' : '#ffffff');
-    drawEmoji(ctx, icon.icon, icon.x, icon.y, iconRadius * 1.2);
-  });
-  ctx.save();
-  ctx.translate(ring.x, ring.y);
-  ctx.rotate(angle);
-  ctx.fillStyle = '#e8743f';
-  ctx.beginPath();
-  ctx.moveTo(0, -ring.radius * 0.6);
-  ctx.lineTo(ring.radius * 0.13, 0);
-  ctx.lineTo(-ring.radius * 0.13, 0);
-  ctx.fill();
-  ctx.restore();
-  fillCircle(ctx, ring.x, ring.y, ring.radius * 0.15, '#e8743f');
-}
-
 // One flower's life. progress 0..1: seed, sprout, bud, bloom, wilting, and back into the soil. height: when fully grown
 function drawFlower(ctx, x, groundY, height, progress, petalColor, time) {
   const ramp = (from, to) => {
@@ -3012,7 +2986,6 @@ function drawWorm(ctx, x, y, length, direction, time) {
 }
 
 // One round: seed -> sprout -> tree -> fallen tree -> bugs and worms -> soil -> next seed.
-// The dial runs clockwise from the top, like the ring of pictures on screen
 const lifeScene = {
   parent: `planet${EARTH_INDEX}`,
   parentIcon: '🌍',
@@ -3022,19 +2995,11 @@ const lifeScene = {
     const { width, height } = view;
     const size = Math.min(width, height);
     const portrait = height >= width;
-    const ring = portrait
-      ? { x: width / 2, y: height * 0.21, radius: size * 0.18 }
-      : { x: width * 0.8, y: height * 0.28, radius: size * 0.145 };
-    const iconRadius = Math.max(ring.radius * 0.29, 17);
-    const icons = ['🌰', '🌱', '🌳', '🪵', '🐛', '🪱'].map((icon, index) => {
-      const angle = (index / 6) * TAU;
-      return { icon, angle, x: ring.x + Math.sin(angle) * ring.radius, y: ring.y - Math.cos(angle) * ring.radius };
-    });
-    return { width, height, size, ring, icons, iconRadius, groundY: height * 0.66, treeX: width * (portrait ? 0.34 : 0.36), treeSize: size * (portrait ? 0.62 : 0.52) };
+    return { width, height, size, groundY: height * 0.66, treeX: width * (portrait ? 0.34 : 0.36), treeSize: size * (portrait ? 0.62 : 0.52) };
   },
   draw(ctx, time, deltaSeconds) {
     this.dial.update(deltaSeconds);
-    const { width, height, size, ring, icons, iconRadius, groundY, treeX, treeSize } = this.layout();
+    const { width, height, size, groundY, treeX, treeSize } = this.layout();
     const progress = this.dial.angle / TAU;
     const ramp = (from, to) => {
       const linear = clamp((progress - from) / (to - from));
@@ -3272,32 +3237,18 @@ const lifeScene = {
       ctx.restore();
     }
 
-    drawPictureRing(ctx, ring, icons, iconRadius, this.dial.angle);
   },
   // For the mouse cursor: what can be tapped, or dragged
   touchables() {
-    const { ring, icons, iconRadius } = this.layout();
-    return [...icons.map(({ x, y }) => ({ x, y, reach: iconRadius * 1.25 })), { x: ring.x, y: ring.y, reach: ring.radius + iconRadius * 1.35, drag: true }];
+    return [{ x: view.width / 2, y: view.height / 2, reach: Math.hypot(view.width, view.height), drag: true }];
   },
-  down(x, y) {
-    const { ring, icons, iconRadius } = this.layout();
-    const icon = icons.find((candidate) => Math.hypot(candidate.x - x, candidate.y - y) < iconRadius * 1.25);
-    if (icon) {
-      this.dial.sendTo(icon.angle);
-      playPop(400, 800);
-    } else if (Math.hypot(ring.x - x, ring.y - y) < ring.radius + iconRadius * 1.35) {
-      this.scrub = { onRing: true };
-      this.dial.dragTo(Math.atan2(x - ring.x, ring.y - y));
-    } else {
-      this.scrub = { onRing: false, startX: x, angle: this.dial.angle };
-    }
+  // Swiping sideways moves time forwards and backwards
+  down(x) {
+    this.scrub = { startX: x, angle: this.dial.angle };
   },
-  move(x, y) {
-    if (!this.scrub) return;
-    const { ring } = this.layout();
-    if (this.scrub.onRing) this.dial.dragTo(Math.atan2(x - ring.x, ring.y - y));
-    // Swiping sideways anywhere else moves time forwards and backwards
-    else if (this.dial.dragAngle !== null || Math.abs(x - this.scrub.startX) > 10) this.dial.dragTo(this.scrub.angle + ((x - this.scrub.startX) / view.width) * Math.PI);
+  move(x) {
+    if (!this.scrub || (this.dial.dragAngle === null && Math.abs(x - this.scrub.startX) < 10)) return;
+    this.dial.dragTo(this.scrub.angle + ((x - this.scrub.startX) / view.width) * Math.PI);
   },
   up() {
     this.scrub = null;
