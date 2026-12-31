@@ -1,7 +1,21 @@
 {
   "name": "how-things-work",
   "private": true,
+  "type": "module",
   "scripts": {
-    "deploy": "rm -rf dist && mkdir dist && cp index.html main.js dist && npx wrangler pages deploy dist --project-name how-things-work --branch main"
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "npm run typecheck && npm test && vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && npx wrangler pages deploy dist --project-name how-things-work --branch main"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }
