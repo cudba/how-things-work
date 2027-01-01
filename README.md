@@ -25,7 +25,7 @@ Start at the solar system, zoom in to a planet, and from Earth on to day and nig
 | Moon | Why the moon changes its shape |
 | Time | Day and night with a clock, the seasons, years and birthdays |
 | Nature | The journey of water, the lives of a tree and of flowers |
-| Small worlds | In the plants view, tap the mushroom, the worm or a flower: the net below the mushrooms, tunnels for the rain, and a bee with pollen |
+| Small worlds | In the plants view, tap the mushroom, the worm or a flower: the net below the mushrooms, tunnels for the rain, and a bee with pollen. In the weather view, tap the cloud: drops become rain, or snowflakes in the cold |
 
 Names follow the language of the browser: English, German, French, Italian, Romansh, Spanish and Dutch.
 

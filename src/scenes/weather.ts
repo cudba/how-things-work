@@ -2,12 +2,14 @@ import { EARTH_INDEX } from '../content/planets';
 import { blend } from '../core/color';
 import { createDial } from '../core/dial';
 import { clamp, TAU, wrap } from '../core/math';
+import { goTo } from '../core/navigation';
 import { playPop } from '../core/sound';
 import { view } from '../core/state';
-import { type Context, rows, type Scene } from '../core/types';
-import { drawEmoji, drawFace, drawSun, fillCircle } from '../drawing/basics';
+import { type Context, rows, type Scene, type Spot } from '../core/types';
+import { drawEmoji, drawFace, drawGlow, drawSun, fillCircle } from '../drawing/basics';
 import { drawHouse } from '../drawing/house';
 import { FLAKES } from '../drawing/scatter';
+import { drawDrop } from '../drawing/water';
 
 // One round of the dial is one journey: sea -> cloud -> rain or snow -> river -> sea
 class WeatherScene implements Scene {
@@ -16,7 +18,7 @@ class WeatherScene implements Scene {
   dial = createDial(0, TAU / 26);
   cold = false;
   coldness = 0;
-  scrub: { startX: number; angle: number; target: number | null } | null = null;
+  scrub: { startX: number; angle: number; target: number | null; opensCloud: boolean } | null = null;
   toggleTemperature() {
     this.cold = !this.cold;
   }
@@ -56,27 +58,6 @@ class WeatherScene implements Scene {
       return clamp((0.165 - distance) / 0.06);
     });
     const snowCover = coldness * ramp(0.52, 0.72) * (1 - ramp(0.78, 0.97));
-
-    // A drop of water with a face, so the same little friends can be followed around
-    const drawDrop = (x: number, y: number, dropSize: number, color: string = '#3fa4f0') => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(x, y - dropSize * 1.7);
-      ctx.quadraticCurveTo(x + dropSize * 0.35, y - dropSize * 0.9, x + dropSize * 0.87, y - dropSize * 0.5);
-      ctx.arc(x, y, dropSize, -Math.PI / 6, Math.PI * 7 / 6);
-      ctx.quadraticCurveTo(x - dropSize * 0.35, y - dropSize * 0.9, x, y - dropSize * 1.7);
-      ctx.fill();
-      for (const side of [-1, 1]) {
-        fillCircle(ctx, x + side * dropSize * 0.35, y - dropSize * 0.12, dropSize * 0.24, '#fff');
-        fillCircle(ctx, x + side * dropSize * 0.35, y - dropSize * 0.12, dropSize * 0.13, '#22264a');
-      }
-      ctx.strokeStyle = '#22264a';
-      ctx.lineWidth = dropSize * 0.13;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(x, y + dropSize * 0.2, dropSize * 0.3, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.stroke();
-    };
 
     // Sky: darker while it rains
     const gloom = falling * 0.6;
@@ -144,7 +125,7 @@ class WeatherScene implements Scene {
         if (snowing) {
           fillCircle(ctx, x, y, size * 0.007 * flake.size, '#ffffff');
         } else if (index % 9 === 0) {
-          drawDrop(x, y, size * 0.017);
+          drawDrop(ctx, x, y, size * 0.017);
         } else {
           ctx.strokeStyle = '#3f8fe0';
           ctx.lineWidth = size * 0.005;
@@ -209,7 +190,7 @@ class WeatherScene implements Scene {
     ctx.globalAlpha = flowing;
     for (let dropIndex = 0; dropIndex < 6; dropIndex++) {
       const [x, y] = riverPoint(wrap(time * 0.16 + dropIndex / 6, 1));
-      if (flowing > 0) drawDrop(x, y - size * 0.008 + Math.sin(time * 8 + dropIndex) * size * 0.003, size * 0.019, '#1f7fd6');
+      if (flowing > 0) drawDrop(ctx, x, y - size * 0.008 + Math.sin(time * 8 + dropIndex) * size * 0.003, size * 0.019, '#1f7fd6');
     }
     ctx.restore();
 
@@ -255,7 +236,7 @@ class WeatherScene implements Scene {
         const y = seaY + (cloud.y - seaY) * rise;
         ctx.globalAlpha = rising * clamp(rise * 8) * clamp((1 - rise) * 5);
         // The higher, the paler: water turns into something you can hardly see
-        drawDrop(x, y, size * 0.02 * (1 - rise * 0.35), blend([['#3fa4f0', 1 - rise], ['#d5efff', rise]]));
+        drawDrop(ctx, x, y, size * 0.02 * (1 - rise * 0.35), blend([['#3fa4f0', 1 - rise], ['#d5efff', rise]]));
       }
       ctx.restore();
     }
@@ -285,6 +266,7 @@ class WeatherScene implements Scene {
     if (cloud.amount > 0.01) {
       const heaviness = ramp(0.36, 0.52);
       const bob = Math.sin(time * 1.1) * size * 0.006;
+      if (cloud.amount > 0.3) drawGlow(ctx, cloud.x, cloud.y + bob, cloud.radius * 1.1, time, 0.6);
       ctx.save();
       ctx.globalAlpha = clamp(cloud.amount * 4);
       ctx.translate(cloud.x, cloud.y + bob);
@@ -296,7 +278,7 @@ class WeatherScene implements Scene {
       ctx.save();
       ctx.globalAlpha = clamp(cloud.amount * 4) * 0.55;
       [[-0.85, 0.2], [-0.55, -0.3], [0.15, -0.65], [0.65, -0.25], [0.95, 0.25], [-0.45, 0.42], [0.55, 0.45]].forEach(([x, y], index) => {
-        drawDrop(cloud.x + (x + Math.sin(time * 1.3 + index * 2) * 0.05) * cloud.radius, cloud.y + bob + (y + Math.cos(time * 1.6 + index) * 0.04) * cloud.radius, size * 0.013);
+        drawDrop(ctx, cloud.x + (x + Math.sin(time * 1.3 + index * 2) * 0.05) * cloud.radius, cloud.y + bob + (y + Math.cos(time * 1.6 + index) * 0.04) * cloud.radius, size * 0.013);
       });
       ctx.restore();
       ctx.save();
@@ -314,24 +296,33 @@ class WeatherScene implements Scene {
   }
 
   // For the mouse cursor: what can be tapped, or dragged
+  locate(): Spot {
+    return this.layout().cloud;
+  }
+
+  // The cloud can be entered as soon as there is enough of it
+  zoomTarget(x: number, y: number) {
+    const { cloud } = this.layout();
+    return cloud.amount > 0.3 && Math.hypot(cloud.x - x, cloud.y - y) < cloud.radius * 1.3 ? 'cloud' : null;
+  }
+
   touchables() {
     const { icons, iconRadius, sun, cloud } = this.layout();
     return [
       ...icons.map(({ x, y }) => ({ x, y, reach: iconRadius * 1.25 })),
       { x: sun.x, y: sun.y, reach: sun.radius * 1.4 },
-      { x: cloud.x, y: cloud.y, reach: cloud.amount > 0.2 ? cloud.radius * 1.2 : 0 },
+      { x: cloud.x, y: cloud.y, reach: cloud.amount > 0.3 ? cloud.radius * 1.3 : 0 },
     ];
   }
 
   down(x: number, y: number) {
-    const { icons, iconRadius, sun, cloud } = this.layout();
+    const { icons, iconRadius, sun } = this.layout();
     const icon = icons.find((candidate) => Math.hypot(candidate.x - x, candidate.y - y) < iconRadius * 1.25);
-    // The sun starts the warming, the cloud lets it rain
+    // The sun starts the warming
     let target = icon?.angle ?? null;
     if (Math.hypot(sun.x - x, sun.y - y) < sun.radius * 1.4) target = icons[0].angle;
-    if (cloud.amount > 0.2 && Math.hypot(cloud.x - x, cloud.y - y) < cloud.radius * 1.2) target = icons[2].angle;
     if (icon) target = icon.angle;
-    this.scrub = { startX: x, angle: this.dial.angle, target };
+    this.scrub = { startX: x, angle: this.dial.angle, target, opensCloud: target === null && this.zoomTarget(x, y) !== null };
   }
 
   move(x: number) {
@@ -341,11 +332,16 @@ class WeatherScene implements Scene {
   }
 
   up() {
-    if (this.scrub?.target != null && this.dial.dragAngle === null) {
-      this.dial.sendTo(this.scrub.target);
+    const { scrub } = this;
+    const swiped = this.dial.dragAngle !== null;
+    this.cancel();
+    if (!scrub || swiped) return;
+    if (scrub.opensCloud) {
+      goTo('cloud', 'in');
+    } else if (scrub.target !== null) {
+      this.dial.sendTo(scrub.target);
       playPop(400, 800);
     }
-    this.cancel();
   }
 
   cancel() {

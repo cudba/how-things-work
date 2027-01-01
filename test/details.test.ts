@@ -144,3 +144,76 @@ describe.each([['wide', 1180, 820], ['upright', 390, 844], ['small and wide', 84
     expect(flowersScene.flowers[2].progress).toBeCloseTo(0.56, 3);
   });
 });
+
+describe.each([['wide', 1180, 820], ['upright', 390, 844]])('inside the cloud on a %s screen', (_, width, height) => {
+  const enterCloud = async () => {
+    const page = await startApp(width, height);
+    const { goTo } = await import('../src/core/navigation');
+    const { weatherScene } = await import('../src/scenes/weather');
+    const { cloudScene } = await import('../src/scenes/details/cloud');
+    goTo('weather', 'in');
+    page.settle();
+    weatherScene.dial.playing = false;
+    weatherScene.dial.angle = 0.4 * Math.PI * 2;
+    page.play(0.1);
+    const { cloud } = weatherScene.layout();
+    page.tap(cloud.x, cloud.y);
+    expect(page.app.currentName).toBe('cloud');
+    page.play(1.5);
+    // Taps the fullest drop until one is heavy enough to fall
+    const fillUntilItFalls = () => {
+      for (let taps = 0; taps < 8; taps++) {
+        const floating = cloudScene.layout().spots.filter(({ drop }) => !drop.falling).sort((first, second) => second.drop.amount - first.drop.amount);
+        page.touch('pointerdown', floating[0].x, floating[0].y);
+        page.touch('pointerup', floating[0].x, floating[0].y);
+        for (let wait = 0; wait < 12; wait++) {
+          page.play(0.12);
+          if (cloudScene.drops.some((drop) => drop.falling)) return taps + 1;
+        }
+      }
+      throw new Error('Nothing ever fell');
+    };
+    return { ...page, weatherScene, cloudScene, fillUntilItFalls };
+  };
+
+  it('lets drops join until they fall as rain, and the land gets green', async () => {
+    const { cloudScene, fillUntilItFalls, play, press, app } = await enterCloud();
+    expect(fillUntilItFalls()).toBeLessThanOrEqual(4);
+    play(2.5);
+    expect(cloudScene.watered).toBeGreaterThan(0.1);
+    expect(cloudScene.snowed).toBe(0);
+    play(12);
+    // New drops keep coming
+    expect(cloudScene.drops.length).toBeGreaterThan(10);
+    press('back');
+    expect(app.currentName).toBe('weather');
+  });
+
+  it('makes snow in the cold, which melts again in the warmth', async () => {
+    const { cloudScene, weatherScene, fillUntilItFalls, play, press } = await enterCloud();
+    press('temperature');
+    expect(weatherScene.cold).toBe(true);
+    play(3);
+    fillUntilItFalls();
+    play(7);
+    expect(cloudScene.snowed).toBeGreaterThan(0.1);
+    press('temperature');
+    play(12);
+    expect(cloudScene.snowed).toBe(0);
+    expect(cloudScene.watered).toBeGreaterThan(0);
+  });
+
+  it('blows drops around with a puff of wind, and never out of the picture', async () => {
+    const { cloudScene, touch, play } = await enterCloud();
+    for (let puff = 0; puff < 15; puff++) {
+      touch('pointerdown', width * (0.1 + (puff % 5) * 0.2), height * (0.15 + (puff % 3) * 0.2));
+      touch('pointerup', width * (0.1 + (puff % 5) * 0.2), height * (0.15 + (puff % 3) * 0.2));
+      play(0.4);
+      for (const drop of cloudScene.drops) {
+        expect(drop.x).toBeGreaterThanOrEqual(0.03);
+        expect(drop.x).toBeLessThanOrEqual(0.97);
+        expect(drop.y).toBeGreaterThan(0.1);
+      }
+    }
+  });
+});

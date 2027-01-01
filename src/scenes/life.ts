@@ -194,6 +194,9 @@ class LifeScene implements Scene {
     flowerPlaces.forEach((place, flowerIndex) => {
       const flowerProgress = wrap(this.flowerRounds + flowerIndex / 3 + 0.1, 1);
       const flowerHeight = size * [0.2, 0.17, 0.22][flowerIndex];
+      // The light follows the top of the plant: from the seed up to the bloom, and down again when it withers
+      const risen = clamp((flowerProgress - 0.08) / 0.3) * (1 - clamp((flowerProgress - 0.7) / 0.28));
+      drawGlow(ctx, width * place, groundY + size * 0.01 - flowerHeight * risen, size * (0.024 + 0.026 * risen), time + flowerIndex * 1.5, 0.7);
       drawFlower(ctx, width * place, groundY, flowerHeight, flowerProgress, ['#ff6f91', '#b57bff', '#ff9a3c'][flowerIndex], time + flowerIndex);
       // A bee visits while it blooms
       const visit = clamp((flowerProgress - 0.48) * 12) * clamp((0.68 - flowerProgress) * 12);
@@ -344,7 +347,7 @@ class LifeScene implements Scene {
     return [
       ...LIFE_MUSHROOMS.map(([along, mushroomSize], index): LifeDetail & Spot => ({ scene: 'mushroom', index, x: treeX + logLength * along, y: groundY - size * mushroomSize * 0.45, radius: size * mushroomSize * 0.5 })).filter(({ index }) => index === 0 || feast),
       ...LIFE_WORMS.map(([offset, depth], index): LifeDetail & Spot => ({ scene: 'worm', index, x: treeX + treeSize * offset, y: groundY + (height - groundY) * depth, radius: size * 0.055 })).filter(({ index }) => index === 0 || feast),
-      ...flowerPlaces.map((place, index): LifeDetail & Spot => ({ scene: 'flowers', index, x: width * place, y: groundY - size * 0.09, radius: size * 0.09 })),
+      ...flowerPlaces.map((place, index): LifeDetail & Spot => ({ scene: 'flowers', index, x: width * place, y: groundY - size * 0.11, radius: size * 0.1 })),
     ];
   }
 
