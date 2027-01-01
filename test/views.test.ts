@@ -62,12 +62,4 @@ describe.each([['wide', 1180, 820], ['upright', 390, 844]])('free exploration on
     expect(dayScene.dial.angle - before).toBeCloseTo(1, 1);
     expect(sceneNamed('day').dial?.playing).toBe(false);
   });
-
-  it('shows the adventure button only in the solar system', async () => {
-    const { tap, sceneNamed } = await startApp(width, height);
-    expect(document.getElementById('adventure')?.hidden).toBe(false);
-    const spot = sceneNamed('solar').locate?.('planet5');
-    if (spot) tap(spot.x, spot.y);
-    expect(document.getElementById('adventure')?.hidden).toBe(true);
-  });
 });

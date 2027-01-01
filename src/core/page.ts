@@ -27,7 +27,6 @@ export const buttons = {
   camera: element('camera'),
   temperature: element('temperature'),
   fullscreen: element('fullscreen'),
-  adventure: element('adventure'),
 };
 
 // Two pictures, so one world can leave while the next one comes in

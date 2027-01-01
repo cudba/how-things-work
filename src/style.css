@@ -21,7 +21,6 @@ button svg { width: 55%; height: 55%; fill: currentColor; }
 #back svg { position: absolute; left: -10px; bottom: -8px; width: 44%; height: 44%; padding: 5px; box-sizing: border-box; border-radius: 50%; background: #ffb52e; }
 #sound { right: calc(16px + env(safe-area-inset-right)); top: calc(16px + env(safe-area-inset-top)); }
 #previous, #play { left: calc(16px + env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); }
-#adventure { right: calc(16px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); background: #ffb52e; }
 #next { right: calc(16px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
 #play { background: #2f9e58; }
 #camera, #temperature { left: calc(16px + env(safe-area-inset-left)); top: calc(32px + clamp(60px, 11vmin, 92px) + env(safe-area-inset-top)); }

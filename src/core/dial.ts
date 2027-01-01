@@ -10,7 +10,8 @@ export interface Dial extends Playable {
   update(deltaSeconds: number): void;
 }
 
-export function createDial(startAngle: number, autoSpeed: number): Dial {
+// autoSpeed: per second. A function can slow down and speed up along the way
+export function createDial(startAngle: number, autoSpeed: number | ((angle: number) => number)): Dial {
   return {
     angle: startAngle,
     playing: true,
@@ -35,7 +36,7 @@ export function createDial(startAngle: number, autoSpeed: number): Dial {
         this.angle += step;
         this.remaining -= step;
       } else if (this.playing) {
-        this.angle += autoSpeed * deltaSeconds;
+        this.angle += (typeof autoSpeed === 'number' ? autoSpeed : autoSpeed(this.angle)) * deltaSeconds;
       }
       this.angle = wrap(this.angle, TAU);
     },

@@ -3,23 +3,19 @@ import { language } from './language';
 import { goTo, goToNeighbour } from './navigation';
 import { backIcon, buttons, tabs } from './page';
 import { playPop, toggleSound } from './sound';
-import { app, parentOf, sceneNamed } from './state';
+import { app, sceneNamed } from './state';
 import { createEmojiIcon } from '../drawing/basics';
 import { weatherScene } from '../scenes/weather';
 
 export function updateButtons(): void {
   const scene = sceneNamed(app.currentName);
-  const parent = parentOf(app.currentName);
-  buttons.back.hidden = !parent;
+  buttons.back.hidden = !scene.parent;
   // Takes the free corner in the outermost view. iPhones do not support it, there the button stays away
-  buttons.fullscreen.hidden = Boolean(parent) || !document.fullscreenEnabled;
-  const parentIcon = app.openedFrom ? '🧒' : scene.parentIcon;
-  backIcon.replaceChildren(...(parentIcon ? [createEmojiIcon(parentIcon)] : []));
-  buttons.adventure.hidden = app.currentName !== 'solar';
+  buttons.fullscreen.hidden = Boolean(scene.parent) || !document.fullscreenEnabled;
+  backIcon.replaceChildren(...(scene.parentIcon ? [createEmojiIcon(scene.parentIcon)] : []));
   buttons.previous.hidden = buttons.next.hidden = scene.planetIndex === undefined;
   buttons.play.hidden = !scene.dial;
-  // Opened from the adventure, a view stands for itself
-  const topic = app.openedFrom ? undefined : TOPICS.find((candidate) => candidate.views.some((topicView) => topicView.name === app.currentName));
+  const topic = TOPICS.find((candidate) => candidate.views.some((topicView) => topicView.name === app.currentName));
   const views = topic?.views ?? [];
   tabs.hidden = views.length === 0;
   const currentIndex = views.findIndex((topicView) => topicView.name === app.currentName);
@@ -50,7 +46,7 @@ export function updatePlayButton(): void {
 }
 
 export function goBack(): void {
-  const parent = parentOf(app.currentName);
+  const parent = sceneNamed(app.currentName).parent;
   if (parent) goTo(parent, 'out');
 }
 
@@ -68,8 +64,6 @@ export function setUpButtons(): void {
       console.warn('Fullscreen was refused by the browser', error);
     }
   });
-  buttons.adventure.replaceChildren(createEmojiIcon('🧒'));
-  buttons.adventure.addEventListener('click', () => goTo('adventure', 'in'));
   buttons.back.addEventListener('click', goBack);
   buttons.previous.addEventListener('click', () => goToNeighbour(-1));
   buttons.next.addEventListener('click', () => goToNeighbour(1));

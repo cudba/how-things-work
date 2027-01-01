@@ -25,6 +25,7 @@ Start at the solar system, zoom in to a planet, and from Earth on to day and nig
 | Moon | Why the moon changes its shape |
 | Time | Day and night with a clock, the seasons, years and birthdays |
 | Nature | The journey of water, the lives of a tree and of flowers |
+| Small worlds | In the plants view, tap the mushroom, the worm or a flower: the net below the mushrooms, tunnels for the rain, and a bee with pollen |
 
 Names follow the language of the browser: English, German, French, Italian, Romansh, Spanish and Dutch.
 
@@ -34,12 +35,6 @@ Names follow the language of the browser: English, German, French, Italian, Roma
 - **Drag** planets, the earth, the moon or the clock to move time; in the weather and plants views, swipe sideways
 - **Pinch or scroll** to zoom, all the way into the next world and back out
 - **Fullscreen:** the button in the solar system. On an iPhone: Share → *Add to Home Screen*
-
-## The adventure
-
-The button with the child starts a small game: walk through a meadow by tapping, and discover the tree, the cloud, the moon and the rocket. What you learn there helps: the flower is thirsty, and clouds bring rain. Everything that was found goes into the album at the top and stays on the device.
-
-It is made for 3 to 5 years, so tapping is all it takes, also in the views it opens. Older kids should get the same world with words, tasks and more depth. That part does not exist yet.
 
 ## Run it
 
@@ -56,7 +51,7 @@ Contributions are very welcome, also if you do not write code:
 
 - **Ideas and mistakes:** open an issue. What did your kids ask? What did they not understand? Is something wrong?
 - **Languages:** add yours, or correct one. Romansh, Spanish and Dutch especially could use a look by someone who speaks them.
-- **New views, topics and things to discover:** for bigger things, please open an issue first so we can talk about it.
+- **New views and topics:** for bigger things, please open an issue first so we can talk about it.
 
 Please keep to the ideas above: understandable without reading, friendly, and correct.
 
@@ -69,14 +64,13 @@ TypeScript and Vite, no libraries on the page itself. Everything is drawn on a c
 | `src/core` | Navigation, input, sound, buttons, languages, math |
 | `src/content` | Planets, coasts and cities, seasons, topics |
 | `src/drawing` | How things look: globes, rocket, trees, animals, the child |
-| `src/scenes` | One file per view of the free exploration |
-| `src/game` | The adventure: meadow, discoveries, saved progress |
+| `src/scenes` | One file per view, and in `details` the small worlds one can open inside a view |
 | `test` | Tests that run the whole page with a real canvas |
 
 - **A view** is a class that implements `Scene` from `src/core/types.ts`. `createDial` handles time that goes in circles: playing, dragging, and flying to a step.
 - **Add a view:** write the class, register it in `src/main.ts`, and add it to a topic in `src/content/topics.ts`. It then gets its tab by itself.
+- **Add a small world:** the same, but with the bigger view as its `parent`. That one says in `locate` where it sits, and opens it with `goTo`. See `src/scenes/life.ts`.
 - **Add a language:** start with `LANGUAGES` in `src/core/language.ts`. The type check then names every place that needs a word.
-- **What fingers may do** at which age is in `src/core/controls.ts`.
 
 ## License
 

@@ -1,5 +1,4 @@
 import { goBack } from './buttons';
-import { controls } from './controls';
 import { trackMouse } from './cursor';
 import { clamp } from './math';
 import { pinch, zoomCurrentScene } from './navigation';
@@ -30,8 +29,7 @@ export function setUpInput(): void {
   for (const eventName of ['pointerup', 'click']) window.addEventListener(eventName, unlockAudio, { capture: true });
 
   stage.addEventListener('pointerdown', (event) => {
-    // Where only tapping counts, a resting second hand must not disturb the first finger
-    if (fingers.size >= (controls().pinching ? 2 : 1)) return;
+    if (fingers.size >= 2) return;
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     stage.setPointerCapture(event.pointerId);
     pointer.x = event.clientX;
@@ -62,7 +60,7 @@ export function setUpInput(): void {
     if (!finger) return;
     finger.x = event.clientX;
     finger.y = event.clientY;
-    if (singleFinger && controls().dragging) sceneNamed(app.currentName).move?.(event.clientX, event.clientY);
+    if (singleFinger) sceneNamed(app.currentName).move?.(event.clientX, event.clientY);
   });
   const lift = (event: PointerEvent, cancelled: boolean) => {
     if (!fingers.delete(event.pointerId)) return;
@@ -81,7 +79,6 @@ export function setUpInput(): void {
   let wheelBlocked = false;
   stage.addEventListener('wheel', (event) => {
     event.preventDefault();
-    if (!controls().pinching) return;
     window.clearTimeout(wheelTimer);
     wheelTimer = window.setTimeout(() => {
       pinch.active = false;

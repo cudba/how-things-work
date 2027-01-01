@@ -1,37 +1,91 @@
 import { EARTH_INDEX } from '../content/planets';
 import { blend } from '../core/color';
 import { createDial } from '../core/dial';
-import { clamp, DEGREE, TAU, wrap } from '../core/math';
+import { clamp, DEGREE, shortestTurn, TAU, wrap } from '../core/math';
+import { goTo } from '../core/navigation';
+import { playPop } from '../core/sound';
 import { view } from '../core/state';
-import { type Context, rows, type Scene } from '../core/types';
+import { type Context, rows, type Scene, type Spot, type Touchable } from '../core/types';
 import { drawAnimal, drawWorm } from '../drawing/animals';
-import { drawEmoji, drawSun, fillCircle } from '../drawing/basics';
+import { drawEmoji, drawGlow, drawSun, fillCircle } from '../drawing/basics';
+import { drawMushroom } from '../drawing/mushroom';
 import { drawFlower, drawTree } from '../drawing/plants';
 import { FLAKES, STARS, TREE } from '../drawing/scatter';
 
 // One round: seed -> sprout -> tree -> fallen tree -> bugs and worms -> soil -> next seed.
+// Small things that have a world of their own, and where they are right now. size 0 = not there at the moment
+interface LifeDetail { scene: 'mushroom' | 'worm' | 'flowers'; index: number }
+
+// Along the trunk, in log lengths, and their size. The first one always grows at the foot of the tree
+const LIFE_MUSHROOMS = [[-0.24, 0.085], [0.12, 0.07], [0.78, 0.1], [1.08, 0.065]];
+// Worms: [place beside the tree in tree sizes, depth in the soil, direction]. The first one is always there
+const LIFE_WORMS = [[0.62, 0.34, -1], [0.08, 0.5, 1], [0.42, 0.66, 1]];
+
+// Things happen at their natural speed, with calm moments in between to look and to talk: [until, seconds it takes]
+const LIFE_PACE = [
+  [0.03, 2], // the seed rests
+  [0.33, 12], // grows
+  [0.36, 6], // the big tree, full of visitors
+  [0.43, 5], // leaves turn and drop
+  [0.5, 1.5], // falls
+  [0.54, 4], // lies there
+  [0.82, 16], // bugs, worms and mushrooms
+  [0.87, 4], // good soil
+  [0.99, 4.5], // the bird brings a seed
+  [1, 0.5],
+];
+// Progress per second at this point of the round
+export function lifePace(progress: number): number {
+  const index = Math.max(0, LIFE_PACE.findIndex(([until]) => progress < until));
+  const from = index === 0 ? 0 : LIFE_PACE[index - 1][0];
+  const [until, seconds] = LIFE_PACE[index];
+  return (until - from) / seconds;
+}
+const IMPACT = 0.492;
+
 class LifeScene implements Scene {
   parent = `planet${EARTH_INDEX}`;
   parentIcon = '🌍';
-  dial = createDial(0, TAU / 36);
+  dial = createDial(0, (angle) => lifePace(angle / TAU) * TAU);
+  // Flowers live on their own clock, in rounds. They must not rush when the tree falls
+  flowerRounds = 0;
+  // Seconds since the tree hit the ground
+  sinceImpact = Infinity;
+  // The small thing that was opened last, to come back to the same place
+  opened: LifeDetail | null = null;
   scrub: { startX: number; angle: number } | null = null;
   layout() {
     const { width, height } = view;
     const size = Math.min(width, height);
     const portrait = height >= width;
-    return { width, height, size, groundY: height * 0.66, treeX: width * (portrait ? 0.34 : 0.36), treeSize: size * (portrait ? 0.62 : 0.52) };
+    const groundY = height * 0.66;
+    const treeX = width * (portrait ? 0.34 : 0.36);
+    const treeSize = size * (portrait ? 0.62 : 0.52);
+    return { width, height, size, groundY, treeX, treeSize, logLength: treeSize * 0.62, flowerPlaces: portrait ? [0.77, 0.86, 0.95] : [0.73, 0.8, 0.87] };
   }
 
   draw(ctx: Context, time: number, deltaSeconds: number) {
+    const angleBefore = this.dial.angle;
     this.dial.update(deltaSeconds);
-    const { width, height, size, groundY, treeX, treeSize } = this.layout();
+    const moved = shortestTurn(angleBefore, this.dial.angle) / TAU;
+    if (this.dial.dragAngle !== null) this.flowerRounds += moved * 3;
+    else if (this.dial.playing) this.flowerRounds += deltaSeconds / 32;
+    this.sinceImpact += deltaSeconds;
+    const justHit = angleBefore / TAU < IMPACT && this.dial.angle / TAU >= IMPACT && moved > 0;
+    if (justHit) {
+      this.sinceImpact = 0;
+      playPop(150, 50, 0.35);
+    }
+    const { width, height, size, groundY, treeX, treeSize, logLength, flowerPlaces } = this.layout();
     const progress = this.dial.angle / TAU;
     const ramp = (from: number, to: number) => {
       const linear = clamp((progress - from) / (to - from));
       return linear * linear * (3 - 2 * linear);
     };
     const growth = ramp(0.03, 0.33);
-    const falling = ramp(0.44, 0.49);
+    // Tips slowly at first, then faster and faster, like everything that falls
+    const falling = clamp((progress - 0.43) / (IMPACT - 0.43)) ** 2.6;
+    const bounce = this.sinceImpact < 0.6 ? Math.sin((this.sinceImpact / 0.6) * Math.PI) * 4 * (1 - this.sinceImpact / 0.6) : 0;
     const rotting = ramp(0.54, 0.82);
     const bugs = ramp(0.52, 0.6) * (1 - ramp(0.8, 0.88));
     // Dark, rich soil: made from the old tree, used up by the new one
@@ -52,13 +106,13 @@ class LifeScene implements Scene {
     const sproutHeight = treeSize * 0.17 * ramp(0.05, 0.16);
     const treeScale = treeSize * growth;
     // Leaves turn orange, drop, and then the old bare tree tips over
-    const season = 1.8 + 2.15 * ramp(0.36, 0.44);
+    const season = 1.8 + 2.15 * ramp(0.36, 0.43);
     const standing = 1 - ramp(0.5, 0.58);
     if (growth > 0.2 && standing > 0) {
       ctx.save();
       ctx.globalAlpha = standing * clamp((growth - 0.2) * 8);
       ctx.translate(treeX, groundY + size * 0.01);
-      ctx.rotate(falling * falling * 88 * DEGREE + Math.sin(time * 9) * 0.012 * ramp(0.42, 0.44) * (1 - falling));
+      ctx.rotate((falling * 88 - bounce) * DEGREE + Math.sin(time * 9) * 0.012 * ramp(0.42, 0.44) * (1 - falling));
       drawTree(ctx, 0, 0, treeScale, season, time);
       ctx.restore();
     }
@@ -136,11 +190,9 @@ class LifeScene implements Scene {
       ctx.stroke();
     });
 
-    // Flowers live much shorter than trees: three rounds while the tree has one. Each is at another point of its life
-    const flowerRounds = 3;
-    const flowerPlaces = width > height ? [0.73, 0.8, 0.87] : [0.77, 0.86, 0.95];
+    // Flowers live much shorter than trees: about two rounds while the tree has one. Each is at another point of its life
     flowerPlaces.forEach((place, flowerIndex) => {
-      const flowerProgress = wrap(progress * flowerRounds + flowerIndex / 3 + 0.1, 1);
+      const flowerProgress = wrap(this.flowerRounds + flowerIndex / 3 + 0.1, 1);
       const flowerHeight = size * [0.2, 0.17, 0.22][flowerIndex];
       drawFlower(ctx, width * place, groundY, flowerHeight, flowerProgress, ['#ff6f91', '#b57bff', '#ff9a3c'][flowerIndex], time + flowerIndex);
       // A bee visits while it blooms
@@ -154,8 +206,7 @@ class LifeScene implements Scene {
     });
 
     // The fallen trunk crumbles piece by piece
-    const logAlpha = ramp(0.485, 0.53);
-    const logLength = treeSize * 0.62;
+    const logAlpha = ramp(0.486, 0.494);
     const logThickness = treeSize * 0.1;
     if (logAlpha > 0 && rotting < 1) {
       ctx.save();
@@ -212,20 +263,40 @@ class LifeScene implements Scene {
     }
 
     // Worms live in the soil; more of them come when there is something to eat
-    [[0.62, 0.34, -1], [0.08, 0.5, 1], [0.42, 0.66, 1]].forEach(([offset, depth, direction], wormIndex) => {
+    LIFE_WORMS.forEach(([offset, depth, direction], wormIndex) => {
       const amount = wormIndex === 0 ? 1 : bugs;
       if (amount <= 0) return;
       const crawl = Math.sin(time * 0.4 + wormIndex * 2) * size * 0.012;
+      drawGlow(ctx, treeX + treeSize * offset + crawl, groundY + (height - groundY) * depth, size * 0.055 * amount, time + wormIndex, 0.35);
       ctx.save();
       ctx.globalAlpha = clamp(amount * 1.5);
       drawWorm(ctx, treeX + treeSize * offset + crawl, groundY + (height - groundY) * depth, size * 0.1 * (0.6 + 0.4 * amount), direction, time + wormIndex * 1.3);
       ctx.restore();
     });
 
-    // Bugs on the wood, mushrooms beside it
+    // Dust where the crown hits the ground
+    if (this.sinceImpact < 1.1) {
+      const spread = this.sinceImpact / 1.1;
+      ctx.save();
+      for (let puff = 0; puff < 9; puff++) {
+        ctx.globalAlpha = (1 - spread) * 0.6;
+        fillCircle(ctx, treeX + treeSize * (0.2 + puff * 0.1) + (puff - 4) * spread * size * 0.02, groundY - size * (0.012 + 0.05 * spread * (1 + (puff % 3) * 0.4)), size * (0.014 + 0.03 * spread), '#cdb18c');
+      }
+      ctx.restore();
+    }
+
+    // Mushrooms: one lives with the tree all its life, the others come for the old wood
+    LIFE_MUSHROOMS.forEach(([along, mushroomSize], mushroomIndex) => {
+      const amount = mushroomIndex === 0 ? 1 : bugs;
+      if (amount <= 0) return;
+      const mushroomX = treeX + logLength * along;
+      drawGlow(ctx, mushroomX, groundY - size * mushroomSize * 0.45, size * mushroomSize * 0.5 * amount, time + along * 5, 0.35);
+      drawMushroom(ctx, mushroomX, groundY, size * mushroomSize * 1.15, amount, false, time);
+    });
+
+    // Bugs on the wood
     if (bugs > 0) {
       const trunkTop = groundY - logThickness * (1 - rotting * 0.8);
-      [[0.08, 0.06], [0.75, 0.085], [1.06, 0.055]].forEach(([along, mushroomSize]) => drawEmoji(ctx, '🍄', treeX + logLength * along, groundY - size * mushroomSize * 0.42 * bugs, size * mushroomSize * bugs));
       rows([['ladybird', 0.055], ['ant', 0.05], ['caterpillar', 0.075], ['snail', 0.085]]).forEach(([bug, bugSize], index) => {
         const way = time * (0.22 + index * 0.05) + index * 1.7;
         const width = size * bugSize * bugs;
@@ -244,7 +315,7 @@ class LifeScene implements Scene {
 
     // A bird brings the next seed. It lands exactly where the round starts again
     const flight = clamp((progress - 0.87) / 0.12);
-    const seedDrop = clamp((progress - 0.93) / 0.05);
+    const seedDrop = clamp((progress - 0.93) / 0.022);
     if (flight > 0 && flight < 1) {
       const birdX = width * (1.1 - flight * 1.2) + (treeX - width * 0.5) * Math.sin(flight * Math.PI);
       const birdY = groundY - size * 0.42 + Math.sin(time * 5) * size * 0.012;
@@ -265,11 +336,46 @@ class LifeScene implements Scene {
   }
 
   // For the mouse cursor: what can be tapped, or dragged
-  touchables() {
-    return [{ x: view.width / 2, y: view.height / 2, reach: Math.hypot(view.width, view.height), drag: true }];
+  // Everything that can be opened right now. Mushrooms and worms come and go with the old wood
+  details(): (LifeDetail & Spot)[] {
+    const { width, height, size, groundY, treeX, treeSize, logLength, flowerPlaces } = this.layout();
+    const progress = this.dial.angle / TAU;
+    const feast = progress > 0.55 && progress < 0.84;
+    return [
+      ...LIFE_MUSHROOMS.map(([along, mushroomSize], index): LifeDetail & Spot => ({ scene: 'mushroom', index, x: treeX + logLength * along, y: groundY - size * mushroomSize * 0.45, radius: size * mushroomSize * 0.5 })).filter(({ index }) => index === 0 || feast),
+      ...LIFE_WORMS.map(([offset, depth], index): LifeDetail & Spot => ({ scene: 'worm', index, x: treeX + treeSize * offset, y: groundY + (height - groundY) * depth, radius: size * 0.055 })).filter(({ index }) => index === 0 || feast),
+      ...flowerPlaces.map((place, index): LifeDetail & Spot => ({ scene: 'flowers', index, x: width * place, y: groundY - size * 0.09, radius: size * 0.09 })),
+    ];
   }
 
-  // Swiping sideways moves time forwards and backwards
+  locate(sceneName: string): Spot {
+    const details = this.details().filter((detail) => detail.scene === sceneName);
+    const { opened } = this;
+    return details.find((detail) => detail.index === opened?.index) ?? details[0];
+  }
+
+  detailAt(x: number, y: number) {
+    // Small fingers miss small things: at least 30 pixels around the middle
+    return this.details()
+      .map((detail) => ({ detail, distance: Math.hypot(detail.x - x, detail.y - y) }))
+      .filter(({ detail, distance }) => distance < Math.max(detail.radius * 1.2, 30))
+      .sort((first, second) => first.distance - second.distance)[0]?.detail;
+  }
+
+  zoomTarget(x: number, y: number) {
+    const detail = this.detailAt(x, y);
+    this.opened = detail ?? null;
+    return detail?.scene ?? null;
+  }
+
+  touchables(): Touchable[] {
+    return [
+      ...this.details().map(({ x, y, radius }) => ({ x, y, reach: Math.max(radius * 1.2, 30) })),
+      { x: view.width / 2, y: view.height / 2, reach: Math.hypot(view.width, view.height), drag: true },
+    ];
+  }
+
+  // A tap opens something small, swiping sideways moves time forwards and backwards
   down(x: number) {
     this.scrub = { startX: x, angle: this.dial.angle };
   }
@@ -279,7 +385,17 @@ class LifeScene implements Scene {
     this.dial.dragTo(this.scrub.angle + ((x - this.scrub.startX) / view.width) * Math.PI);
   }
 
-  up() {
+  up(x: number, y: number) {
+    const swiped = this.dial.dragAngle !== null;
+    this.cancel();
+    if (swiped) return;
+    const detail = this.detailAt(x, y);
+    if (!detail) return;
+    this.opened = detail;
+    goTo(detail.scene, 'in');
+  }
+
+  cancel() {
     this.scrub = null;
     this.dial.dragAngle = null;
   }

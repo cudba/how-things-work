@@ -2,7 +2,7 @@ import { EARTH_INDEX, PLANETS } from '../content/planets';
 import { clamp, wrap } from './math';
 import { canvases } from './page';
 import { playPop } from './sound';
-import { app, parentOf, sceneNamed, view } from './state';
+import { app, sceneNamed, view } from './state';
 import type { Direction, Point } from './types';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,8 +36,6 @@ export function goTo(name: string, direction: Direction, pinched = false) {
 
   app.leavingName = app.currentName;
   app.currentName = name;
-  // Back where the detour began
-  if (name === app.openedFrom) app.openedFrom = null;
   [canvases.front, canvases.back] = [canvases.back, canvases.front];
   const frontCanvas = canvases.front.element;
   const backCanvas = canvases.back.element;
@@ -114,8 +112,7 @@ export function zoomCurrentScene(factor: number, x: number, y: number, moveX: nu
   pinch.x = x - (x - pinch.x) * change + moveX;
   pinch.y = y - (y - pinch.y) * change + moveY;
   pinch.scale = scale;
-  const parent = parentOf(app.currentName);
-  if (scale < 0.72 && parent) goTo(parent, 'out', true);
+  if (scale < 0.72 && scene.parent) goTo(scene.parent, 'out', true);
   else if (scale > 1.7 && scene.zoomTarget) {
     const target = scene.zoomTarget((x - pinch.x) / scale, (y - pinch.y) / scale);
     if (target) goTo(target, 'in');

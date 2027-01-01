@@ -1,4 +1,3 @@
-import { controls } from './controls';
 import { stage } from './page';
 import { app, sceneNamed } from './state';
 
@@ -41,8 +40,7 @@ export function updateCursor(): void {
   if (!mouse.present) return;
   const spot = app.leavingName ? undefined : sceneNamed(app.currentName).touchables().find((candidate) => Math.hypot(candidate.x - mouse.x, candidate.y - mouse.y) < candidate.reach);
   let kind: keyof typeof CURSORS = 'point';
-  if (spot && !spot.drag) kind = 'tap';
-  else if (spot && controls().dragging) kind = 'drag';
+  if (spot) kind = spot.drag ? 'drag' : 'tap';
   // Keeps holding, also when the mouse is faster than the thing it drags
   if (mouse.pressed && (kind === 'drag' || mouse.shown === 'dragging')) kind = 'dragging';
   if (kind === mouse.shown) return;

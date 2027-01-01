@@ -3,7 +3,7 @@ import { type Context, rows } from '../core/types';
 import { fillCircle } from './basics';
 
 // Whole animals that move; many emojis are only a head. x/y: middle, size: about the width, facing: 1 = looks to the right
-export type AnimalKind = 'bird' | 'birdFlying' | 'squirrel' | 'rabbit' | 'butterfly' | 'ladybird' | 'ant' | 'caterpillar' | 'snail';
+export type AnimalKind = 'bird' | 'birdFlying' | 'squirrel' | 'rabbit' | 'butterfly' | 'ladybird' | 'ant' | 'caterpillar' | 'snail' | 'bee' | 'beeSitting';
 
 export function drawAnimal(ctx: Context, kind: AnimalKind, x: number, y: number, size: number, facing: number, time: number) {
   const outline = '#22264a';
@@ -127,6 +127,30 @@ export function drawAnimal(ctx: Context, kind: AnimalKind, x: number, y: number,
     fillCircle(ctx, 0.4, 0, 0.15, '#8fd14f');
     eye(0.44, -0.04, 0.05);
     line([[0.42, 0.06], [0.47, 0.075], [0.51, 0.05]], 0.02, outline);
+  } else if (kind === 'bee' || kind === 'beeSitting') {
+    // Wings are a blur in flight and folded while sitting
+    const flap = kind === 'bee' ? Math.sin(time * 45) * 0.35 : 0;
+    for (const [wingX, turn] of [[-0.02, -0.5], [0.08, -0.15]]) {
+      ctx.save();
+      ctx.translate(wingX, -0.12);
+      ctx.rotate(kind === 'bee' ? turn + flap : -1.15 + turn * 0.3);
+      oval(0, -0.17, 0.1, 0.18, '#e6f5ffd0');
+      ctx.restore();
+    }
+    for (const legX of [-0.1, 0.02, 0.12]) line([[legX, 0.13], [legX - 0.02, 0.22]], 0.02, outline);
+    shape(outline, -0.34, 0, [-0.44, 0.03, -0.45, 0.05], [-0.4, 0.06, -0.32, 0.06]);
+    oval(-0.1, 0.02, 0.27, 0.17, '#ffc933');
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(-0.1, 0.02, 0.27, 0.17, 0, 0, TAU);
+    ctx.clip();
+    for (const stripeX of [-0.27, -0.14, -0.01]) line([[stripeX, -0.2], [stripeX - 0.02, 0.22]], 0.065, '#4a3320');
+    ctx.restore();
+    fillCircle(ctx, 0.2, -0.01, 0.15, '#ffd95e');
+    line([[0.22, -0.14], [0.25, -0.26], [0.32, -0.29]], 0.02, outline);
+    line([[0.28, -0.12], [0.34, -0.22], [0.42, -0.22]], 0.02, outline);
+    eye(0.25, -0.03, 0.05);
+    line([[0.24, 0.07], [0.28, 0.085], [0.31, 0.06]], 0.017, outline);
   } else if (kind === 'snail') {
     const reach = Math.sin(time * 1.5) * 0.03;
     shape('#e8c493', -0.5, 0.24, [-0.3, 0.1, 0.1, 0.12], [0.22, 0.1, 0.25 + reach, -0.12], [0.42 + reach, -0.2, 0.46 + reach, -0.02], [0.44 + reach, 0.24, 0.24, 0.24], [0, 0.25, -0.5, 0.24]);

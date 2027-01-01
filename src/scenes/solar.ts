@@ -48,8 +48,6 @@ class SolarScene implements Scene {
   }
 
   locate(sceneName: string) {
-    // The adventure takes place on earth
-    if (sceneName === 'adventure') return this.layout().planets[EARTH_INDEX];
     return this.layout().planets[Number(sceneName.slice('planet'.length))];
   }
 

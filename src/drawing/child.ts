@@ -4,14 +4,11 @@ import type { Context } from '../core/types';
 import { drawFace, fillCircle } from './basics';
 
 // A child dressed for the season weights. Feet at x/y
-export function drawChild(ctx: Context, x: number, y: number, height: number, weights: number[], time: number, walk?: { walking: boolean; facing: number }) {
+export function drawChild(ctx: Context, x: number, y: number, height: number, weights: number[], time: number) {
   const [winter, , summer] = weights;
   ctx.save();
   ctx.translate(x, y - Math.abs(Math.sin(time * 3)) * height * 0.05);
   ctx.scale(height, height);
-  // While walking the legs swing, and the whole child leans a bit forward
-  const stride = walk?.walking ? Math.sin(time * 11) * 0.11 : 0;
-  if (walk?.walking) ctx.rotate(walk.facing * 0.06);
   ctx.lineCap = 'round';
   const skin = '#f3c39c';
   const jacket = blendSeasons(weights, ['#3b6fd4', '#ffcf3f', '#ff5d5d', '#d9772b']);
@@ -25,11 +22,10 @@ export function drawChild(ctx: Context, x: number, y: number, height: number, we
   };
   const wave = Math.sin(time * 4) * 0.06;
   for (const side of [-1, 1]) {
-    const footX = side * (0.09 + stride);
-    drawLimb(side * 0.08, -0.3, footX, -0.05, 0.1, skin);
+    drawLimb(side * 0.08, -0.3, side * 0.09, -0.05, 0.1, skin);
     // Trousers get shorter towards summer, sleeves too
-    drawLimb(side * 0.08, -0.3, side * 0.09 + side * stride * (1 - 0.5 * summer), -0.07 - 0.13 * summer, 0.12, '#3c4a86');
-    drawLimb(footX, -0.03, footX + (walk?.walking ? walk.facing : side) * 0.03, -0.03, 0.08, blendSeasons(weights, ['#7a3f2a', '#e04f4f', '#ffffff', '#3f8f5a']));
+    drawLimb(side * 0.08, -0.3, side * 0.09, -0.07 - 0.13 * summer, 0.12, '#3c4a86');
+    drawLimb(side * 0.09, -0.03, side * 0.12, -0.03, 0.08, blendSeasons(weights, ['#7a3f2a', '#e04f4f', '#ffffff', '#3f8f5a']));
     const handX = side * 0.3;
     const handY = side === 1 ? -0.68 + wave : -0.34;
     drawLimb(side * 0.13, -0.5, handX, handY, 0.075, skin);

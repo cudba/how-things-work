@@ -30,7 +30,6 @@ export async function startApp(width: number, height: number) {
   await import('../src/main');
   const { app, sceneNamed } = await import('../src/core/state');
   const { canvases } = await import('../src/core/page');
-  const { adventureScene } = await import('../src/game/adventure');
 
   const play = (seconds: number) => {
     for (let frame = 0; frame < seconds * 25; frame++) nextFrame((now += 40));
@@ -57,5 +56,5 @@ export async function startApp(width: number, height: number) {
     settle();
   };
   play(1);
-  return { app, sceneNamed, canvases, adventureScene, play, settle, touch, tap, press };
+  return { app, sceneNamed, canvases, play, settle, touch, tap, press };
 }

@@ -10,10 +10,8 @@ interface AppState {
   leavingName: string | null;
   // Seconds since the start, stands still while the page is hidden
   clock: number;
-  // Set while a view was opened from somewhere other than its usual parent, for example from the adventure
-  openedFrom: string | null;
 }
-export const app: AppState = { currentName: 'solar', leavingName: null, clock: 0, openedFrom: null };
+export const app: AppState = { currentName: 'solar', leavingName: null, clock: 0 };
 
 const scenes = new Map<string, Scene>();
 
@@ -28,5 +26,3 @@ export function sceneNamed(name: string): Scene {
 }
 
 export const sceneNames = (): string[] => [...scenes.keys()];
-
-export const parentOf = (name: string): string | undefined => app.openedFrom ?? sceneNamed(name).parent;

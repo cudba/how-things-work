@@ -6,8 +6,10 @@ import { language } from './core/language';
 import { onNavigate, settlePinch } from './core/navigation';
 import { canvases } from './core/page';
 import { app, registerScene, sceneNamed, view } from './core/state';
-import { adventureScene } from './game/adventure';
 import { dayScene } from './scenes/day';
+import { flowersScene } from './scenes/details/flowers';
+import { mushroomScene } from './scenes/details/mushroom';
+import { wormScene } from './scenes/details/worm';
 import { earthScene } from './scenes/earth';
 import { flightScene } from './scenes/flight';
 import { lifeScene } from './scenes/life';
@@ -27,7 +29,9 @@ registerScene('day', dayScene);
 registerScene('year', yearScene);
 registerScene('life', lifeScene);
 registerScene('flight', flightScene);
-registerScene('adventure', adventureScene);
+registerScene('mushroom', mushroomScene);
+registerScene('worm', wormScene);
+registerScene('flowers', flowersScene);
 
 function resize(): void {
   view.width = window.innerWidth;
