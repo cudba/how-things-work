@@ -15,6 +15,9 @@ interface FlightStop { name: string; body: Body; position: number; label: string
 const FLIGHT_STOPS: FlightStop[] = PLANETS.map((body, index) => ({ name: `planet${index}`, body, position: index, label: planetNames[index], relativeSize: body.size / 4.6 }));
 FLIGHT_STOPS.splice(EARTH_INDEX + 1, 0, { name: 'moon', body: MOON, position: EARTH_INDEX + 0.5, label: MOON_NAMES[language], relativeSize: 0.3 });
 
+// Where the rocket lands. At home that is the earth view it started from
+const landingOf = (stop: FlightStop): string => (stop.name === 'moon' ? 'landingMoon' : stop.position === EARTH_INDEX ? stop.name : stop.name.replace('planet', 'landing'));
+
 // How far in front of a stop the rocket waits
 const FLIGHT_WAIT = 0.3;
 
@@ -41,7 +44,18 @@ class FlightScene implements Scene {
   circling = 0;
   circleAngle = Math.PI / 2;
   queued: number | null = null;
+  // Coming back from a landing: still at the same planet, with everything as it was
+  returning = false;
+  returnFrom() {
+    this.returning = true;
+  }
+
   enter() {
+    if (this.returning) {
+      this.returning = false;
+      this.touch = null;
+      return;
+    }
     Object.assign(this, { position: EARTH_INDEX + 0.02, direction: 1, destination: null, trip: null, turn: null, speed: 0, touch: null, circling: 0, circleAngle: Math.PI / 2, queued: null });
     this.beyond.fill(0);
     this.orbit = { yaw: 0, pitch: 0 };
@@ -148,7 +162,7 @@ class FlightScene implements Scene {
 
   locate(sceneName: string) {
     const { visible, centerX, centerY, size } = this.layout();
-    return visible.find((spot) => spot.stop.name === sceneName) ?? { x: centerX, y: centerY, radius: size * 0.2 };
+    return visible.find((spot) => landingOf(spot.stop) === sceneName) ?? { x: centerX, y: centerY, radius: size * 0.2 };
   }
 
   draw(ctx: Context, time: number, deltaSeconds: number) {
@@ -368,7 +382,7 @@ class FlightScene implements Scene {
     const button = buttons.findIndex((candidate) => Math.hypot(candidate.x - x, candidate.y - y) < buttonRadius * 1.2);
     const spot = visible.find((candidate) => candidate.index === this.destination);
     const onDestination = this.arrived() && spot && Math.hypot(spot.x - x, spot.y - y) < Math.max(spot.radius * 1.2, 44);
-    this.touch = { startX: x, startY: y, x, y, moved: false, button: button >= 0 ? button : null, open: onDestination ? spot.stop.name : null, inWindow: y < windowHeight };
+    this.touch = { startX: x, startY: y, x, y, moved: false, button: button >= 0 ? button : null, open: onDestination ? landingOf(spot.stop) : null, inWindow: y < windowHeight };
   }
 
   move(x: number, y: number) {
@@ -387,7 +401,7 @@ class FlightScene implements Scene {
     this.touch = null;
     if (!touch || touch.moved) return;
     if (touch.button !== null) this.flyTo(touch.button);
-    else if (touch.open) goTo(touch.open, 'in');
+    else if (touch.open) goTo(touch.open, touch.open === this.parent ? 'out' : 'in');
   }
 
   cancel() {

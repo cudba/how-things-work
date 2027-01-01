@@ -2,7 +2,8 @@ import { goBack } from './buttons';
 import { trackMouse } from './cursor';
 import { clamp } from './math';
 import { pinch, zoomCurrentScene } from './navigation';
-import { stage } from './page';
+import { settingsPanel, stage } from './page';
+import { closeSettings } from './settings';
 import { unlockAudio } from './sound';
 import { app, pointer, sceneNamed } from './state';
 import type { Point, Scene } from './types';
@@ -95,6 +96,8 @@ export function setUpInput(): void {
   for (const eventName of ['gesturestart', 'gesturechange']) window.addEventListener(eventName, (event) => event.preventDefault(), { passive: false });
   window.addEventListener('contextmenu', (event) => event.preventDefault());
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') goBack();
+    if (event.key !== 'Escape') return;
+    if (settingsPanel.hidden) goBack();
+    else closeSettings();
   });
 }

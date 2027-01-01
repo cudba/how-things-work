@@ -19,11 +19,42 @@ button svg { width: 55%; height: 55%; fill: currentColor; }
 #back { left: calc(16px + env(safe-area-inset-left)); top: calc(16px + env(safe-area-inset-top)); }
 #fullscreen { left: calc(16px + env(safe-area-inset-left)); top: calc(16px + env(safe-area-inset-top)); }
 #back svg { position: absolute; left: -10px; bottom: -8px; width: 44%; height: 44%; padding: 5px; box-sizing: border-box; border-radius: 50%; background: #ffb52e; }
-#sound { right: calc(16px + env(safe-area-inset-right)); top: calc(16px + env(safe-area-inset-top)); }
+#info { right: calc(16px + env(safe-area-inset-right)); top: calc(16px + env(safe-area-inset-top)); }
+#info.active { background: #ffe36b; color: #22264a; }
+#settings { right: calc(16px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); background: #6b74b8; }
+#infoBox {
+  position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); top: calc(28px + clamp(60px, 11vmin, 92px) + env(safe-area-inset-top));
+  box-sizing: border-box; width: min(620px, 100vw - 32px); margin: 0; padding: 12px 18px; border-radius: 18px;
+  background: #fffdf5f2; color: #22264a; box-shadow: 0 4px 0 #0003; font: 600 clamp(15px, 2.3vmin, 20px)/1.4 ui-rounded, "Arial Rounded MT Bold", sans-serif; text-align: center; text-wrap: balance;
+  /* Taps go through to the picture */
+  pointer-events: none;
+}
+#infoBox[hidden], #settingsPanel[hidden] { display: none; }
+/* Keeps clear of the second button on the left */
+body:has(#temperature:not([hidden])) #infoBox { width: min(620px, 100vw - 2 * (28px + clamp(60px, 11vmin, 92px))); }
+@media (max-width: 600px) {
+  body:has(#temperature:not([hidden])) #infoBox { left: auto; right: 16px; transform: none; width: calc(100vw - 104px); }
+}
+#settingsPanel { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: #0b1035b0; overflow: auto; }
+#settingsPanel .card { position: relative; box-sizing: border-box; width: min(460px, 100%); padding: 22px; border-radius: 26px; background: #fffdf5; color: #22264a; font: 600 19px/1.3 ui-rounded, "Arial Rounded MT Bold", sans-serif; }
+#settingsPanel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+#settingsPanel h2 { margin: 0 0 0 2px; font-size: 24px; }
+#settingsPanel button { position: static; width: auto; height: auto; min-height: 52px; border: 3px solid #d7dbee; border-radius: 16px; background: #fff; color: inherit; box-shadow: none; font: inherit; }
+#settingsPanel button:active { transform: none; }
+#settingsPanel .close { flex: none; width: 52px; height: 52px; border-radius: 50%; }
+#settingsPanel .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 20px; }
+#settingsPanel .choices [aria-pressed="true"] { border-color: #2f9e58; background: #dff5e3; }
+#settingsPanel .switch { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px; padding: 6px 14px; text-align: left; }
+#settingsPanel .switch .emoji { width: 34px; height: 34px; }
+#settingsPanel .switch span { flex: 1; }
+#settingsPanel .switch i { position: relative; width: 58px; height: 32px; border-radius: 16px; background: #c3c8dd; transition: background 0.15s; }
+#settingsPanel .switch i::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+#settingsPanel .switch[aria-checked="true"] i { background: #2f9e58; }
+#settingsPanel .switch[aria-checked="true"] i::after { transform: translateX(26px); }
 #previous, #play { left: calc(16px + env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); }
 #next { right: calc(16px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
 #play { background: #2f9e58; }
-#camera, #temperature { left: calc(16px + env(safe-area-inset-left)); top: calc(32px + clamp(60px, 11vmin, 92px) + env(safe-area-inset-top)); }
+#temperature { left: calc(16px + env(safe-area-inset-left)); top: calc(32px + clamp(60px, 11vmin, 92px) + env(safe-area-inset-top)); }
 #temperature { background: #e8743f; }
 #temperature.cold { background: #4aa3e8; }
 #tabs { position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); top: calc(16px + env(safe-area-inset-top)); height: clamp(60px, 11vmin, 92px); display: flex; gap: 5px; }

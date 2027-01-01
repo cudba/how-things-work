@@ -18,13 +18,15 @@ function createStageCanvas(): { element: HTMLCanvasElement; ctx: Context } {
 export const stage = element('stage');
 export const backIcon = element('backIcon');
 export const tabs = element('tabs');
+export const infoBox = element('infoBox');
+export const settingsPanel = element('settingsPanel');
 export const buttons = {
   back: element('back'),
-  sound: element('sound'),
+  info: element('info'),
+  settings: element('settings'),
   previous: element('previous'),
   next: element('next'),
   play: element('play'),
-  camera: element('camera'),
   temperature: element('temperature'),
   fullscreen: element('fullscreen'),
 };

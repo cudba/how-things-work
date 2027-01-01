@@ -21,6 +21,9 @@ const PLANTS = [
   { x: 0.86, height: 0.19, color: '#5aa9f2' },
 ];
 const MAX_TRAIL = 1500;
+const MAX_HEAPS = 40;
+// In screen sizes
+const BODY_LENGTH = 0.24;
 
 class WormScene implements Scene {
   parent = 'life';
@@ -35,8 +38,11 @@ class WormScene implements Scene {
   growth = PLANTS.map(() => 0);
   rain = 0;
   leaves: SurfaceLeaf[] = [{ x: 0.23, eaten: 0, color: '#e2862b' }, { x: 0.59, eaten: 0, color: '#c9562b' }, { x: 0.78, eaten: 0, color: '#d9a92f' }];
-  // Little heaps the worm leaves behind: the best soil there is
-  heaps: SoilPoint[] = [];
+  // What comes out of the worm at the back: humus, the best soil there is
+  heaps: (SoilPoint & { age: number })[] = [];
+  // How many heaps are still on their way through the worm, and the time until the next one
+  digesting = 0;
+  nextHeap = 0;
   munching = 0;
 
   layout() {
@@ -49,6 +55,20 @@ class WormScene implements Scene {
     const cloud = { x: width * 0.41, y: groundY * 0.27, radius: size * 0.085 };
     const leaves = this.leaves.map((leaf) => ({ leaf, x: leaf.x * width, y: groundY - size * 0.012, radius: Math.max(size * 0.05, 26) }));
     return { width, height, size, groundY, soilHeight, toScreen, cloud, leaves };
+  }
+
+  // The worm lies in the last piece of its tunnel. From tail to head, in pixels
+  body(length: number): Point[] {
+    const { toScreen } = this.layout();
+    const points: Point[] = [];
+    let covered = 0;
+    for (let index = this.trail.length - 1; index >= 0 && covered < length; index--) {
+      const point = toScreen(this.trail[index]);
+      const previous = points[points.length - 1];
+      if (previous) covered += Math.hypot(point.x - previous.x, point.y - previous.y);
+      points.push(point);
+    }
+    return points.reverse();
   }
 
   update(deltaSeconds: number) {
@@ -84,15 +104,30 @@ class WormScene implements Scene {
       const before = leaf.eaten;
       leaf.eaten = leaf.eaten < 1 ? Math.min(1, leaf.eaten + deltaSeconds / 1.6) : leaf.eaten + deltaSeconds / 12;
       if (before < 1 && leaf.eaten === 1) {
-        const head = this.trail[this.trail.length - 1];
-        this.heaps.push({ x: head.x, depth: 0.05 });
-        if (this.heaps.length > 12) this.heaps.shift();
-        PLANTS.forEach((plant, index) => {
-          if (Math.abs(plant.x - head.x) < 0.14) this.wet[index] = Math.min(1, this.wet[index] + 0.25);
-        });
+        // It takes a moment to get through the whole worm
+        this.digesting += 5;
+        this.nextHeap = 1.2;
       }
       // The next leaf has fallen
       if (leaf.eaten > 2) leaf.eaten = 0;
+    }
+
+    for (const heap of this.heaps) heap.age += deltaSeconds;
+    if (this.digesting > 0) {
+      this.nextHeap -= deltaSeconds;
+      if (this.nextHeap <= 0) {
+        this.digesting--;
+        this.nextHeap = 0.9;
+        const [tail] = this.body(size * BODY_LENGTH);
+        const heap = { x: tail.x / width, depth: Math.max(0.07, (tail.y - toScreen({ x: 0, depth: 0 }).y) / soilHeight), age: 0 };
+        this.heaps.push(heap);
+        if (this.heaps.length > MAX_HEAPS) this.heaps.shift();
+        // Full of food for the plants nearby
+        PLANTS.forEach((plant, index) => {
+          if (Math.abs(plant.x - heap.x) < 0.14) this.wet[index] = Math.min(1, this.wet[index] + 0.09);
+        });
+        playPop(240, 110, 0.14);
+      }
     }
 
     this.rain = Math.max(0, this.rain - deltaSeconds);
@@ -169,11 +204,27 @@ class WormScene implements Scene {
       }
     });
 
+    // Dark soil first, so it joins up where many heaps lie, then the little piles
     for (const heap of this.heaps) {
       const { x, y } = toScreen(heap);
-      for (const [crumbX, crumbY, crumbSize] of [[-0.018, 0, 0.012], [0, -0.008, 0.015], [0.018, 0.002, 0.011], [0.004, 0.01, 0.012]]) fillCircle(ctx, x + crumbX * size, y + crumbY * size, crumbSize * size, '#2f1b0e');
-      fillCircle(ctx, x - size * 0.005, y - size * 0.01, size * 0.004, '#ffd84a');
-      fillCircle(ctx, x + size * 0.013, y + size * 0.002, size * 0.004, '#ffd84a');
+      const spread = size * 0.05 * clamp(heap.age / 3);
+      if (spread === 0) continue;
+      const humus = ctx.createRadialGradient(x, y, 0, x, y, spread);
+      humus.addColorStop(0, '#2a180cb0');
+      humus.addColorStop(1, '#2a180c00');
+      fillCircle(ctx, x, y, spread, humus);
+    }
+    for (const heap of this.heaps) {
+      const { x, y } = toScreen(heap);
+      const grown = clamp(heap.age * 5) * (1 + 0.3 * Math.max(0, Math.sin(heap.age * 9)) * clamp(1 - heap.age));
+      for (const [part, pileWidth, color] of rows([[-0.1, 0.0345, '#2a180c'], [0, 0.031, '#8a5c37'], [0.5, 0.0225, '#a06d43'], [1, 0.0135, '#b67f52'], [1.4, 0.006, '#c48f62']])) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(x + Math.sin(part * 5) * size * 0.002, y - part * size * 0.021 * grown, size * pileWidth * grown, size * (0.006 + pileWidth * 0.24) * grown, 0, 0, TAU);
+        ctx.fill();
+      }
+      fillCircle(ctx, x - size * 0.014, y - size * 0.003, size * 0.0042 * grown, '#ffd84a');
+      fillCircle(ctx, x + size * 0.011, y - size * 0.013, size * 0.0038 * grown, '#ffd84a');
     }
 
     ctx.fillStyle = '#6cbd48';
@@ -206,18 +257,10 @@ class WormScene implements Scene {
       ctx.restore();
     }
 
-    // The worm lies in the last piece of its tunnel
-    const bodyLength = size * 0.24 * (1 + 0.05 * Math.sin(time * (this.target ? 7 : 2)));
-    const body: Point[] = [];
-    let covered = 0;
-    for (let index = this.trail.length - 1; index >= 0 && covered < bodyLength; index--) {
-      const point = toScreen(this.trail[index]);
-      const previous = body[body.length - 1];
-      if (previous) covered += Math.hypot(point.x - previous.x, point.y - previous.y);
-      body.push(point);
-    }
-    body.reverse();
-    const thicknessAt = (part: number) => size * 0.0185 * Math.min(1, 0.45 + part * 2.4) * (1 + 0.08 * Math.sin(part * 16 - time * (this.target ? 9 : 2.5)));
+    const body = this.body(size * BODY_LENGTH * (1 + 0.05 * Math.sin(time * (this.target ? 7 : 2))));
+    const thicknessAt = (part: number) => size * 0.0185 * Math.min(1, 0.45 + part * 2.4) * (1 + 0.08 * Math.sin(part * 16 - time * (this.target ? 9 : 2.5)))
+      // The eaten leaf wanders through it as a bulge, from head to tail
+      * (1 + (this.digesting > 0 ? 0.4 * clamp(1 - Math.abs(part - clamp(this.nextHeap / 0.9)) / 0.14) : 0));
     for (const [extra, shift, color] of rows([[0.004, 0, '#b5616b'], [0, 0, '#ee96a0'], [-0.0085, -0.005, '#f9bcc3']])) {
       body.forEach((point, index) => fillCircle(ctx, point.x, point.y + shift * size, thicknessAt(index / body.length) + extra * size, color));
     }

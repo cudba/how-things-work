@@ -48,7 +48,6 @@ export interface Scene {
   returnFrom?(planetIndex: number | undefined, closeUp: boolean): void;
   zoomBy?(factor: number, x: number, y: number, moveX: number, moveY: number): void;
   zoomTarget?(x: number, y: number): string | null;
-  toggleCamera?(): void;
   toggleTemperature?(): void;
 }
 

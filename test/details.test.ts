@@ -123,6 +123,24 @@ describe.each([['wide', 1180, 820], ['upright', 390, 844], ['small and wide', 84
     expect(wormScene.growth[2]).toBeGreaterThan(wormScene.growth[4] + 0.2);
   });
 
+  it('turns a leaf into humus, which comes out at the tail', async () => {
+    const { tap, play } = await open('worm');
+    const { wormScene } = await import('../src/scenes/details/worm');
+    const leaf = wormScene.layout().leaves[1];
+    tap(leaf.x, leaf.y);
+    for (let wait = 0; wait < 40 && wormScene.digesting === 0; wait++) play(0.5);
+    expect(wormScene.digesting).toBe(5);
+    expect(wormScene.heaps.length).toBe(0);
+    play(6);
+    expect(wormScene.digesting).toBe(0);
+    expect(wormScene.heaps.length).toBe(5);
+    const { size, soilHeight } = wormScene.layout();
+    const head = wormScene.trail[wormScene.trail.length - 1];
+    const [heap] = wormScene.heaps;
+    // At the other end of the worm, not where it eats
+    expect(Math.hypot((heap.x - head.x) * width, (heap.depth - head.depth) * soilHeight)).toBeGreaterThan(size * 0.1);
+  });
+
   it('only makes seeds with pollen from another flower', async () => {
     const { play, touch } = await open('flowers');
     const { flowersScene } = await import('../src/scenes/details/flowers');

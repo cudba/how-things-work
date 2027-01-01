@@ -3,7 +3,7 @@ import { EARTH_INDEX, EARTH_TILT } from '../content/planets';
 import { blendSeasons, groundColor, SEASON_ICONS, seasonWeights } from '../content/seasons';
 import { createDial } from '../core/dial';
 import { drawInside, drawSplitBackground, splitView } from '../core/layout';
-import { clamp, DEGREE, shortestTurn, TAU, wrap } from '../core/math';
+import { clamp, DEGREE, TAU, wrap } from '../core/math';
 import { goTo } from '../core/navigation';
 import { playPop } from '../core/sound';
 import { type Area, type Context, type Point, rows, type Scene } from '../core/types';
@@ -15,21 +15,19 @@ import { drawTree } from '../drawing/plants';
 import { FLAKES, FLOWERS } from '../drawing/scatter';
 
 // The space half is real 3D. World: sun at 0/0/0, x right, y up, z towards the viewer, orbit radius 1.
-// 'ride' camera travels along with the earth: sun always on the left, earth on the right, so only the lean changes.
-// 'overview' camera stands still and shows the whole orbit. A finger can turn both.
+// The camera stands still, so the earth can be seen travelling around the sun. It looks down steeply enough to see
+// the lit side and our house in every season. A finger can turn it, even to look straight from above
+const START_YAW = -Math.PI / 2;
+const START_PITCH = 0.95;
+
 class SeasonsScene implements Scene {
   parent = `planet${EARTH_INDEX}`;
   parentIcon = '🌍';
   dial = createDial(Math.PI * 0.5, 0.22);
-  camera: { mode: 'ride' | 'overview'; blend: number; yaw: number; pitch: number; yawOffset: number; pitchOffset: number; focusX: number; focusZ: number; zoom: number } = { mode: 'ride', blend: 0, yaw: -Math.PI / 2, pitch: 0.65, yawOffset: 0, pitchOffset: 0, focusX: 0, focusZ: 0, zoom: 1 };
+  camera = { yaw: START_YAW, pitch: START_PITCH, focusX: 0, focusZ: 0, zoom: 1 };
   turning: Point | null = null;
   enter() {
-    // Starts with the overview and then flies down to the earth
-    Object.assign(this.camera, { mode: 'ride', blend: 0, yaw: -Math.PI / 2, pitch: 0.65, yawOffset: 0, pitchOffset: 0, focusX: 0, focusZ: 0, zoom: 1 });
-  }
-
-  toggleCamera() {
-    Object.assign(this.camera, { mode: this.camera.mode === 'ride' ? 'overview' : 'ride', yawOffset: 0, pitchOffset: 0, zoom: 1 });
+    Object.assign(this.camera, { yaw: START_YAW, pitch: START_PITCH, focusX: 0, focusZ: 0, zoom: 1 });
   }
 
   zoomBy(factor: number) {
@@ -40,28 +38,21 @@ class SeasonsScene implements Scene {
 
   updateCamera(deltaSeconds: number) {
     const { camera, dial } = this;
-    const riding = camera.mode === 'ride';
-    camera.blend += ((riding ? 1 : 0) - camera.blend) * Math.min(1, deltaSeconds * 1.8);
     // Hold still while the earth is dragged, otherwise it would run away from the finger
     if (dial.dragAngle !== null) return;
-    const yawTarget = (riding ? dial.angle - 112 * DEGREE : -Math.PI / 2) + camera.yawOffset;
-    const pitchTarget = (riding ? 0.22 : 0.65) + camera.pitchOffset;
-    const ease = Math.min(1, deltaSeconds * 2.2);
-    camera.yaw += shortestTurn(camera.yaw, yawTarget) * ease;
-    camera.pitch += (pitchTarget - camera.pitch) * ease;
     // Zooming in moves the earth to the middle
     const closeness = clamp(camera.zoom - 1);
-    const focus = 0.5 * camera.blend * (1 - closeness) + closeness;
-    camera.focusX += (Math.cos(dial.angle) * focus - camera.focusX) * ease;
-    camera.focusZ += (-Math.sin(dial.angle) * focus - camera.focusZ) * ease;
+    const ease = Math.min(1, deltaSeconds * 2.2);
+    camera.focusX += (Math.cos(dial.angle) * closeness - camera.focusX) * ease;
+    camera.focusZ += (-Math.sin(dial.angle) * closeness - camera.focusZ) * ease;
   }
 
   layout() {
     const { space, ground } = splitView();
-    const { yaw, pitch, blend, zoom, focusX, focusZ } = this.camera;
+    const { yaw, pitch, zoom, focusX, focusZ } = this.camera;
     const centerX = space.x + space.width / 2;
-    const centerY = space.y + space.height * 0.47;
-    const unit = (Math.min(space.width * 0.33, space.height * 0.5) * (1 - blend) + Math.min(space.width * 0.54, space.height * 0.62) * blend) * zoom;
+    const centerY = space.y + space.height * 0.42;
+    const unit = Math.min(space.width * 0.33, space.height * 0.3) * zoom;
 
     // Camera axes in world coordinates
     const right = [-Math.sin(yaw), 0, -Math.cos(yaw)];
@@ -76,9 +67,9 @@ class SeasonsScene implements Scene {
     };
     const [sunX, sunY, sunDepth] = turn([-focusX, 0, -focusZ]);
     const sunScale = 5 / (5 - sunDepth);
-    const sun = { x: centerX + sunX * unit * sunScale, y: centerY - sunY * unit * sunScale, depth: sunDepth, radius: unit * 0.19 * sunScale };
+    const sun = { x: centerX + sunX * unit * sunScale, y: centerY - sunY * unit * sunScale, depth: sunDepth, radius: unit * 0.2 * sunScale };
     const earthSpot = project(this.dial.angle);
-    const earth = { ...earthSpot, radius: unit * 0.27 * earthSpot.scale };
+    const earth = { ...earthSpot, radius: unit * 0.36 * earthSpot.scale };
 
     const iconRadius = clamp(Math.min(space.width, space.height) * 0.062, 22, 40);
     const icons = SEASON_ICONS.map((_, index) => ({
@@ -351,13 +342,8 @@ class SeasonsScene implements Scene {
   move(x: number, y: number) {
     if (this.turning) {
       const { camera } = this;
-      const yawChange = (this.turning.x - x) * 0.009;
-      const pitchBase = camera.mode === 'ride' ? 0.22 : 0.65;
-      const pitchBefore = camera.pitchOffset;
-      camera.pitchOffset = clamp(pitchBefore + (y - this.turning.y) * 0.006, 0.05 - pitchBase, 1.45 - pitchBase);
-      camera.yawOffset += yawChange;
-      camera.yaw += yawChange;
-      camera.pitch += camera.pitchOffset - pitchBefore;
+      camera.yaw += (this.turning.x - x) * 0.009;
+      camera.pitch = clamp(camera.pitch + (y - this.turning.y) * 0.006, 0.05, 1.5);
       this.turning = { x, y };
     } else if (this.dial.dragAngle !== null) {
       // Nearest spot on the orbit. Turning far costs extra, so the earth does not jump between front and back

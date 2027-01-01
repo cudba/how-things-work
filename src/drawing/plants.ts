@@ -152,3 +152,17 @@ export function drawFlower(ctx: Context, x: number, groundY: number, height: num
   }
   ctx.restore();
 }
+
+// snow 0..1: how white it is
+export function drawPine(ctx: Context, x: number, groundY: number, height: number, snow: number) {
+  ctx.fillStyle = '#7a5038';
+  ctx.fillRect(x - height * 0.06, groundY - height * 0.15, height * 0.12, height * 0.2);
+  for (let layer = 0; layer < 3; layer++) {
+    ctx.fillStyle = blend([['#2f8a4a', 1 - snow * 0.75], ['#ffffff', snow * 0.75]]);
+    ctx.beginPath();
+    ctx.moveTo(x, groundY - height * (0.65 + layer * 0.22));
+    ctx.lineTo(x + height * (0.34 - layer * 0.07), groundY - height * (0.12 + layer * 0.24));
+    ctx.lineTo(x - height * (0.34 - layer * 0.07), groundY - height * (0.12 + layer * 0.24));
+    ctx.fill();
+  }
+}

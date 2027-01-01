@@ -1,9 +1,6 @@
-const sound: { enabled: boolean; context: AudioContext | null } = { enabled: true, context: null };
+import { preferences } from './preferences';
 
-export function toggleSound(): boolean {
-  sound.enabled = !sound.enabled;
-  return sound.enabled;
-}
+const sound: { context: AudioContext | null } = { context: null };
 
 // Browsers only allow sound after a finger was lifted or a button clicked, so this runs on each of those
 export function unlockAudio(): void {
@@ -16,7 +13,7 @@ export function unlockAudio(): void {
 
 export function playPop(fromFrequency: number, toFrequency: number, seconds = 0.15): void {
   const { context } = sound;
-  if (!sound.enabled || !context) return;
+  if (!preferences.sound || !context) return;
   const now = context.currentTime + 0.01;
   const oscillator = context.createOscillator();
   const gain = context.createGain();
@@ -34,7 +31,7 @@ export function playPop(fromFrequency: number, toFrequency: number, seconds = 0.
 // Rushing noise that swells and fades
 export function playRocketRoar(): void {
   const { context } = sound;
-  if (!sound.enabled || !context) return;
+  if (!preferences.sound || !context) return;
   const seconds = 3.5;
   const now = context.currentTime + 0.01;
   const noise = context.createBuffer(1, Math.floor(context.sampleRate * seconds), context.sampleRate);

@@ -51,7 +51,7 @@ class CloudScene implements Scene {
   snowed = 0;
 
   toggleTemperature() {
-    weatherScene.toggleTemperature();
+    weatherScene.switchTemperature();
   }
 
   enter() {

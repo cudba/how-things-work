@@ -1,4 +1,4 @@
-import type { Labels } from '../core/language';
+import type { Labels } from './languages';
 
 // Earth shows one button per topic; a topic's views are tabs inside it.
 // New idea = new line in views. Only a really different subject needs a new topic

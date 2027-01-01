@@ -1,8 +1,11 @@
 import { TOPICS } from '../content/topics';
+import { updateInfo } from './info';
 import { language } from './language';
 import { goTo, goToNeighbour } from './navigation';
 import { backIcon, buttons, tabs } from './page';
-import { playPop, toggleSound } from './sound';
+import { preferences, savePreferences } from './preferences';
+import { openSettings } from './settings';
+import { playPop } from './sound';
 import { app, sceneNamed } from './state';
 import { createEmojiIcon } from '../drawing/basics';
 import { weatherScene } from '../scenes/weather';
@@ -13,6 +16,8 @@ export function updateButtons(): void {
   // Takes the free corner in the outermost view. iPhones do not support it, there the button stays away
   buttons.fullscreen.hidden = Boolean(scene.parent) || !document.fullscreenEnabled;
   backIcon.replaceChildren(...(scene.parentIcon ? [createEmojiIcon(scene.parentIcon)] : []));
+  buttons.settings.hidden = Boolean(scene.parent);
+  updateInfo();
   buttons.previous.hidden = buttons.next.hidden = scene.planetIndex === undefined;
   buttons.play.hidden = !scene.dial;
   const topic = TOPICS.find((candidate) => candidate.views.some((topicView) => topicView.name === app.currentName));
@@ -28,8 +33,8 @@ export function updateButtons(): void {
     else tab.addEventListener('click', () => goTo(topicView.name, index > currentIndex ? 'next' : 'previous'));
     return tab;
   }));
-  buttons.camera.hidden = !scene.toggleCamera;
   buttons.temperature.hidden = !scene.toggleTemperature;
+  buttons.temperature.classList.toggle('cold', weatherScene.cold);
 }
 
 function showFullscreenState(): void {
@@ -51,8 +56,7 @@ export function goBack(): void {
 }
 
 export function setUpButtons(): void {
-  buttons.sound.replaceChildren(createEmojiIcon('🔊'));
-  buttons.camera.replaceChildren(createEmojiIcon('🎥'));
+  buttons.settings.replaceChildren(createEmojiIcon('⚙️'));
   buttons.temperature.replaceChildren(createEmojiIcon('🌡️'));
   showFullscreenState();
   document.addEventListener('fullscreenchange', showFullscreenState);
@@ -74,13 +78,14 @@ export function setUpButtons(): void {
     dial.remaining = 0;
   });
   buttons.temperature.addEventListener('click', () => {
-    weatherScene.toggleTemperature();
+    sceneNamed(app.currentName).toggleTemperature?.();
     buttons.temperature.classList.toggle('cold', weatherScene.cold);
     playPop(weatherScene.cold ? 900 : 400, weatherScene.cold ? 400 : 900, 0.3);
   });
-  buttons.camera.addEventListener('click', () => sceneNamed(app.currentName).toggleCamera?.());
-  buttons.sound.addEventListener('click', () => {
-    buttons.sound.replaceChildren(createEmojiIcon(toggleSound() ? '🔊' : '🔇'));
-    playPop(500, 900);
+  buttons.info.addEventListener('click', () => {
+    preferences.texts = !preferences.texts;
+    savePreferences();
+    updateInfo();
   });
+  buttons.settings.addEventListener('click', openSettings);
 }

@@ -1,8 +1,7 @@
-// From the sun outwards
-export const LANGUAGES = ['en', 'de', 'fr', 'it', 'rm', 'es', 'nl'] as const;
-export type Language = (typeof LANGUAGES)[number];
-export type Labels = Record<Language, string>;
+import { type Labels, type Language, LANGUAGES } from '../content/languages';
+import { preferences } from './preferences';
 
+// From the sun outwards
 export const PLANET_NAMES: Record<Language, string[]> = {
   en: ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'],
   de: ['Merkur', 'Venus', 'Erde', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptun'],
@@ -15,8 +14,8 @@ export const PLANET_NAMES: Record<Language, string[]> = {
 
 export const MOON_NAMES: Labels = { en: 'Moon', de: 'Mond', fr: 'Lune', it: 'Luna', rm: 'Glina', es: 'Luna', nl: 'Maan' };
 
-// First browser language we have names for. 'de-CH' counts as 'de'
-export const language: Language = navigator.languages
+// The chosen language, or the first browser language we have names for. 'de-CH' counts as 'de'
+export const language: Language = preferences.language ?? navigator.languages
   .map((tag) => LANGUAGES.find((known) => known === tag.toLowerCase().split('-')[0]))
   .find((known) => known !== undefined) ?? 'en';
 
